@@ -45,6 +45,16 @@
   "detail": "lignes=1"
  },
  {
+  "test": "récapitulatif : 6 octets, le manquant est désigné",
+  "ok": true,
+  "detail": "000300000002"
+ },
+ {
+  "test": "récapitulatif : après renvoi, plus rien ne manque",
+  "ok": true,
+  "detail": "000300000003"
+ },
+ {
   "test": "oxymètre accepté",
   "ok": true,
   "detail": ""
@@ -95,6 +105,21 @@
   "detail": ""
  },
  {
+  "test": "liste des patients : limitée au département du médecin",
+  "ok": true,
+  "detail": "21 et 1 patients"
+ },
+ {
+  "test": "liste des patients : autre département demandé, refusé",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "fiche d'identité : permise dans le département, refusée ailleurs",
+  "ok": true,
+  "detail": ""
+ },
+ {
   "test": "alerte visible par le médecin du département",
   "ok": true,
   "detail": "1"
@@ -110,14 +135,24 @@
   "detail": ""
  },
  {
+  "test": "prise en charge : le patient voit que son alerte a été vue",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "prise en charge : message au patient traité par le worker",
+  "ok": true,
+  "detail": ""
+ },
+ {
   "test": "Nginx : les rafales sont limitées",
   "ok": true,
-  "detail": "{200: 46, 503: 254}"
+  "detail": "{200: 42, 503: 258}"
  },
  {
   "test": "charge : 1 000 envois directs à l'API",
   "ok": true,
-  "detail": "{'requetes': 1000, 'concurrence': 20, 'erreurs': 0, 'debit_par_s': 471.0, 'p50_ms': 34.1, 'p95_ms': 39.5, 'p99_ms': 411.7}"
+  "detail": "{'requetes': 1000, 'concurrence': 20, 'erreurs': 0, 'debit_par_s': 264.2, 'p50_ms': 73.8, 'p95_ms': 99.4, 'p99_ms': 229.0}"
  },
  {
   "test": "avant déconnexion : jeton valable",
@@ -145,8 +180,53 @@
   "detail": "avant=1 apres=3"
  },
  {
+  "test": "MQTT : publication au nom d'un autre patient refusée",
+  "ok": true,
+  "detail": "Warning: Publish 1 failed: Not authorized."
+ },
+ {
+  "test": "révocation : mesure HTTPS refusée",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "test": "révocation : flux MQTT du pont révoqué non écrit",
+  "ok": true,
+  "detail": "avant=3 apres=3"
+ },
+ {
+  "test": "LoRaWAN : trame refusée sans la clé du connecteur",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LoRaWAN : pont inconnu refusé",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LoRaWAN : trame mal formée ou incohérente refusée",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LoRaWAN : mesure de 8 octets enregistrée, une seule fois",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LoRaWAN : valeur critique, alerte créée",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LoRaWAN : pont révoqué refusé",
+  "ok": true,
+  "detail": ""
+ },
+ {
   "test": "sauvegarde restaurée : même nombre de mesures",
   "ok": true,
-  "detail": "base=1744 restaurée=1744"
+  "detail": "base=2165 restaurée=2165"
  }
 ]

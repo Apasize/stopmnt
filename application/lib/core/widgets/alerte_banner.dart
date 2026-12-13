@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import '../models/alerte.dart';
 import '../theme/app_theme.dart';
+import '../services/textes.dart';
 
 class AlerteBanner extends StatefulWidget {
   final Alerte        alerte;
@@ -102,7 +103,7 @@ class _AlerteBannerState extends State<AlerteBanner>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        widget.alerte.message,
+                        Textes.message(widget.alerte.message),
                         style: const TextStyle(
                           fontSize  : 13,
                           fontWeight: FontWeight.w500,

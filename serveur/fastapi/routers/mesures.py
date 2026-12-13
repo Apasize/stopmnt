@@ -10,7 +10,8 @@ import json
 from database import get_db, get_redis
 from models.mesure import MesureCreate
 from middleware.security import get_utilisateur_courant, verifier_role, verifier_perimetre_patient
-from services.alerte_service import verifier_seuils_et_alerter
+from services.alerte_service import evaluer, seuils_du_patient
+from services.mesure_service import enregistrer, recapituler
 
 router = APIRouter()
 
@@ -44,49 +45,7 @@ async def envoyer_mesure(
             detail="Dispositif non enrôlé ou révoqué"
         )
 
-    # Mesure déjà reçue (réponse perdue puis renvoi) : pas de doublon ni de seconde alerte.
-    if data.mesure_id:
-        existante = await db.fetchval(
-            "SELECT id FROM mesures_discretes WHERE patient_id = $1 AND mesure_uuid = $2",
-            patient_id, data.mesure_id
-        )
-        if existante:
-            return {"id": existante, "message": "Mesure déjà enregistrée", "anomalie": False, "doublon": True}
-
-    # Détecter les anomalies localement
-    anomalie = False
-    alerte   = await verifier_seuils_et_alerter(
-        db, redis, patient_id, departement,
-        data.capteur, data.mesures
-    )
-    if alerte:
-        anomalie = True
-
-    # Enregistrer la mesure
-    mesure_id = await db.fetchval(
-        """INSERT INTO mesures_discretes
-           (patient_id, departement, capteur, timestamp_data,
-            mesures, anomalie, deferred, mesure_uuid)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-           RETURNING id""",
-        patient_id, departement, data.capteur,
-        data.timestamp_data,
-        json.dumps(data.mesures),
-        anomalie, data.deferred, data.mesure_id
-    )
-
-    reponse = {
-        "id"      : mesure_id,
-        "message" : "Mesure enregistrée",
-        "anomalie": anomalie,
-    }
-    if alerte:
-        reponse["alerte"] = {
-            "niveau" : alerte["niveau"],
-            "message": alerte["message"],
-        }
-
-    return reponse
+    return await enregistrer(db, redis, patient_id, departement, data)
 
 
 @router.get("/historique")
@@ -143,6 +102,7 @@ async def mesures_patient(
            LIMIT $2""",
         patient_id, min(limite, 500)
     )
+    seuils = await seuils_du_patient(db, patient_id)
 
     return [
         {
@@ -150,8 +110,31 @@ async def mesures_patient(
             "capteur"   : r["capteur"],
             "timestamp" : r["timestamp_data"].isoformat(),
             "mesures"   : json.loads(r["mesures"]),
+            "niveau"    : (evaluer(r["capteur"], json.loads(r["mesures"]), seuils) or {}).get("niveau"),
             "anomalie"  : r["anomalie"],
             "deferred"  : r["deferred"],
         }
         for r in rows
     ]
+
+
+@router.get("/seuils")
+async def seuils(
+    user : dict = Depends(get_utilisateur_courant),
+    db   : asyncpg.Connection = Depends(get_db),
+):
+    """Les seuils du patient connecté, pour que son application compare la mesure avant l'envoi."""
+    if user["role"] != "patient":
+        raise HTTPException(status_code=403, detail="Réservé au patient")
+    return await seuils_du_patient(db, user["patient_id"])
+
+
+@router.get("/recapitulatif")
+async def recapitulatif(
+    user : dict = Depends(get_utilisateur_courant),
+    db   : asyncpg.Connection = Depends(get_db),
+):
+    """Récapitulatif quotidien de 6 octets, pour le pont du patient (voir mesure_service)."""
+    if user["role"] != "patient":
+        raise HTTPException(status_code=403, detail="Réservé au pont du patient")
+    return await recapituler(db, user["patient_id"])

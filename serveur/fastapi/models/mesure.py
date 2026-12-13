@@ -4,8 +4,8 @@ Modèles pour les mesures discrètes.
 """
 
 import re
-from pydantic import BaseModel, field_validator, model_validator
-from typing import Optional
+from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import Literal, Optional
 from datetime import datetime
 
 
@@ -21,6 +21,9 @@ class MesureCreate(BaseModel):
     deferred        : bool = False  # True si la donnée était dans le buffer local
 
     mesure_id       : Optional[str] = None  # identifiant stable généré par le terminal
+    seq             : Optional[int] = Field(default=None, ge=0, le=65535)  # numéro de séquence du pont (16 bits)
+
+    alerte_locale   : Optional[Literal["alerte", "critique"]] = None  # niveau déjà affiché par l'application au patient
 
     @field_validator("capteur")
     @classmethod

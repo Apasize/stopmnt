@@ -57,6 +57,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _connecte) {
       _verifierExpirationLocale();
+      ApiService.actualiserSeuils(); // réglés par le médecin pendant que l'application dormait
     }
   }
 

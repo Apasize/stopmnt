@@ -1,0 +1,10 @@
+# Liste d'accès MQTT de STOP-MNT.
+# L'identité d'un client est le CN de son certificat (use_identity_as_username).
+
+# Le worker lit tout le flux pour l'écrire dans InfluxDB.
+user stopmnt-worker
+topic read stopmnt/#
+
+# Chaque pont n'écrit que sous son propre patient : le CN de son certificat
+# est l'identifiant du patient, et %u le reprend dans le sujet autorisé.
+pattern write stopmnt/+/%u/#

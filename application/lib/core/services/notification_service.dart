@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'api_service.dart';
+import 'seuils.dart';
 
 // Handler background — doit être une fonction top-level (pas dans une classe)
 // FCM appelle cette fonction dans un isolate séparé quand l'app est en arrière-plan
@@ -32,6 +33,8 @@ class NotificationService {
   static const _channelDescription = 'Alertes sur vos données de santé';
 
   static Future<void> init() async {
+    ApiService.onAlerteLocale = afficherAlerteLocale;
+    ApiService.onAlerteEnregistree = () => onNouvelleAlerte?.call();
     // Enregistrer le handler background
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
@@ -107,6 +110,8 @@ class NotificationService {
 
   // Afficher depuis un message FCM reçu en foreground
   static Future<void> _afficherDepuisMessage(RemoteMessage message) async {
+    // Le médecin a réglé les seuils de ce patient : l'application les relit en HTTPS.
+    if (message.data['type'] == 'seuils') ApiService.actualiserSeuils();
     final notif = message.notification;
     if (notif == null) return;
     final critique = message.data['niveau'] == 'critique';
@@ -120,20 +125,19 @@ class NotificationService {
     onNouvelleAlerte?.call();
   }
 
-  // Afficher depuis le polling (AlertesProvider a détecté une nouvelle alerte)
-  static Future<void> afficherAlerteLocale({
-    required int    id,
-    required String message,
-    required bool   critique,
-  }) =>
-      _afficher(
-        id      : id,
-        titre   : critique
-            ? 'Alerte critique — STOP-MNT'
-            : 'Nouvelle alerte — STOP-MNT',
-        corps   : message,
-        critique: critique,
-      );
+  /// Alerte calculée par le téléphone lui-même, avant tout envoi (voir seuils.dart).
+  /// Rend false si le patient a refusé les notifications : le serveur enverra alors la sienne.
+  static Future<bool> afficherAlerteLocale(AlerteLocale alerte) async {
+    final android = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (await android?.areNotificationsEnabled() == false) return false;
+    await _afficher(
+      id      : DateTime.now().millisecondsSinceEpoch.remainder(1 << 31),
+      titre   : alerte.critique ? 'Alerte critique STOP-MNT' : 'Alerte STOP-MNT',
+      corps   : alerte.message,
+      critique: alerte.critique,
+    );
+    return true;
+  }
 
   static Future<void> _afficher({
     required int    id,

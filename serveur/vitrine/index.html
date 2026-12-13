@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STOP-MNT en direct</title><meta name="theme-color" content="#f7f6f2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%230033a0%27/%3E%3Cpath d=%27M10 34h11l5-12 8 22 6-16 3 6h11%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%275%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Fira;src:url(polices/fira-400.woff2);font-weight:400;font-display:swap}@font-face{font-family:Fira;src:url(polices/fira-500.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Fira;src:url(polices/fira-600.woff2);font-weight:600;font-display:swap}@font-face{font-family:Fira;src:url(polices/fira-700.woff2);font-weight:700;font-display:swap}
+:root{--fond:#f9f8f5;--encre:#232830;--doux:#6a717d;--ligne:#eae7df;--bleu:#0033a0;--ok:#1d7a50;--veille:#a86f00;--grave:#b3161b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--fond);color:var(--encre);font:400 15px/1.5 Fira,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,a{font:inherit}button{cursor:pointer}:focus-visible{outline:2px solid #9db9ee;outline-offset:2px}
+.large{max-width:1200px;margin:0 auto;padding:0 28px}.vaste{max-width:1740px;margin:0 auto;padding:0 24px}
+header.vaste{display:flex;align-items:center;gap:11px;padding-top:12px;padding-bottom:10px}
+header svg.logo{width:30px;height:30px;flex-shrink:0}header b{font-size:16px;font-weight:600;line-height:1.2;display:block}header small{color:var(--doux);font-size:13px;display:block}
+.droite{margin-left:auto;display:flex;gap:4px;align-items:center}
+.bt{background:none;border:0;border-radius:8px;padding:6px 11px;font-size:14px;color:var(--doux);text-decoration:none;white-space:nowrap}.bt:hover{background:#efede6;color:var(--encre)}.bt:disabled{opacity:.4;cursor:default;background:none}
+.lien{color:var(--bleu);text-decoration:none;font-weight:500}.lien:hover{text-decoration:underline}
+#lien{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--doux);margin-right:8px;white-space:nowrap}#lien i{width:7px;height:7px;border-radius:50%;background:var(--veille)}#lien.ok i{background:var(--ok)}#lien.ko{color:var(--grave)}#lien.ko i{background:var(--grave)}
+.carte{background:#fff;border:1px solid var(--ligne);border-radius:14px}
+#scene{padding:14px 14px 10px}#scene svg.e{max-width:480px;max-height:none!important}#scene svg{display:block;width:100%;height:auto;max-width:1640px;max-height:calc(100vh - 170px);margin:0 auto}
+#scene text{font-family:Fira,system-ui,sans-serif}
+.zone,.verrou,.poste{cursor:pointer;outline-offset:3px}.zone rect{transition:fill .2s}.zone:hover text{fill:var(--encre)}.verrou:hover circle{stroke:var(--ok)}
+.poste{--t:#0033a0;--p:#e9eefa}.poste.lora{--t:#b8622d;--p:#fbeee5}
+.boite{fill:#fff;stroke:#e6e4dd;transition:stroke .35s}.badge{fill:var(--p);transition:fill .35s}.ic{fill:none;stroke:var(--t);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .35s}.halo{opacity:0;transition:opacity .35s}
+.poste:hover .boite{stroke:#b5c3e3}.poste.vif .boite{stroke:var(--c)}.poste.vif .badge{fill:var(--c)}.poste.vif .ic{stroke:#fff}.poste.vif .halo{opacity:.1;fill:var(--c)}.poste.panne .boite{stroke:var(--grave)}.poste.panne .badge{fill:#fbe9e9}.poste.panne .ic{stroke:var(--grave)}
+.radio{animation:points 1.1s linear infinite}@keyframes points{to{stroke-dashoffset:-9.1}}.etiq{animation:etiq .4s cubic-bezier(.2,1.5,.4,1)}@keyframes etiq{from{opacity:0;transform:translateY(6px)}}
+#route{font-size:14px;color:var(--bleu);background:#e9eefa;border-radius:99px;padding:4px 13px;transition:opacity .3s;white-space:nowrap}#route.vide{opacity:0}
+#recit{position:relative;display:grid;grid-template-columns:120px 1fr auto;gap:22px;align-items:center;padding:17px 26px 19px;min-height:84px;border-top:1px solid var(--ligne)}
+#pas{position:absolute;left:0;top:-1px;height:2px;width:0;background:var(--bleu);transition:width .6s}
+#valeur{text-align:right;border-right:1px solid var(--ligne);padding-right:22px}#valeur b{display:block;font-size:25px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;transition:color .3s}#valeur span{font-size:12.5px;color:var(--doux);display:block;line-height:1.3}
+#valeur.critique b{color:var(--grave)}#valeur.alerte b{color:var(--veille)}#valeur.prise b{color:var(--ok)}#valeur.repos{display:none}#recit:has(#valeur.repos){grid-template-columns:1fr auto}
+.coche{display:inline-flex;align-items:center;margin-right:18px;animation:neuf .35s}.coche::before{content:"";width:9px;height:5px;margin:-3px 8px 0 1px;border:solid var(--ok);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+#phrase{font-size:18px;font-weight:500;line-height:1.35;margin:0}#sous{margin:1px 0 0;color:var(--doux);font-size:14.5px;line-height:24px;min-height:24px}
+.bas{display:grid;grid-template-columns:1.7fr 1fr;gap:40px;padding:26px 26px 0}
+h2{font-size:15px;font-weight:600;margin:0}
+#fil{list-style:none;margin:6px 0 0;padding:0;min-height:170px}#fil li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:6px 0;font-size:14px;border-bottom:1px solid var(--ligne)}#fil li:last-child{border-bottom:0}#fil time{color:var(--doux);font-variant-numeric:tabular-nums;font-size:13px}#fil li.neuf{animation:neuf 1.4s}@keyframes neuf{from{opacity:0;transform:translateY(-4px)}}
+.puce{font-size:13px;color:var(--doux);white-space:nowrap}.puce::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9c4b6;margin-right:7px;vertical-align:1.5px}.puce.critique{color:var(--grave)}.puce.critique::before{background:var(--grave)}.puce.alerte{color:var(--veille)}.puce.alerte::before{background:var(--veille)}.puce.prise::before{background:var(--ok)}
+.nb{margin:6px 0 0}.nb div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--ligne);font-size:14px}.nb div:last-child{border:0}.nb span{color:var(--doux)}.nb b{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.sec{padding:52px 26px 0}.sec>h2{font-size:18px;margin-bottom:20px}.sec>p{color:var(--doux);margin:4px 0 20px;max-width:640px}
+.terr{display:grid;grid-template-columns:1fr 250px;gap:44px;align-items:center}#terr{display:block;margin:0 auto;max-width:100%}
+.cle{display:flex;flex-direction:column;gap:8px;font-size:14px}.cle span{display:flex;align-items:center;gap:10px}.cle i{width:11px;height:11px;border-radius:3px;flex-shrink:0}.cle i.r{border-radius:50%;width:9px;height:9px;margin:0 1px}.cle hr{width:100%;border:0;border-top:1px solid var(--ligne);margin:6px 0}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:32px}.res div{border-top:1px solid #d9d5c9;padding-top:14px}.res b{display:block;font-size:22px;font-weight:600;line-height:1.2}.res p{margin:5px 0 0;color:var(--doux);font-size:14px;line-height:1.45}
+footer.large{padding:48px 54px 40px;color:var(--doux);font-size:13px}footer p{max-width:760px;margin:0 0 6px}
+dialog{border:0;border-radius:14px;padding:24px 26px;max-width:480px;width:calc(100% - 36px);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 24px 60px -28px rgba(35,40,48,.45);color:var(--encre)}dialog::backdrop{background:rgba(35,40,48,.25)}dialog h3{margin:0 0 6px;font-size:17px;font-weight:600}dialog p{margin:0 0 10px}dialog h4{margin:16px 0 4px;font-size:12.5px;font-weight:500;color:var(--doux)}dialog dl{margin:0;font-size:14px}dialog dl div{display:grid;grid-template-columns:138px 1fr;gap:14px;padding:7px 0;border-top:1px solid var(--ligne)}dialog dt{color:var(--doux)}dialog dd{margin:0}dialog .bt{margin:14px 0 0 -11px;color:var(--bleu)}
+:fullscreen #scene svg{max-height:calc(100vh - 190px)}:fullscreen #phrase{font-size:21px}:fullscreen #sous{font-size:16px}
+@media (max-width:1000px){.terr{grid-template-columns:1fr;gap:20px}.res{grid-template-columns:1fr 1fr}}
+@media (max-width:1050px){#recit{position:sticky;bottom:0;background:#fff;border-radius:0 0 14px 14px;z-index:2}}
+@media (max-width:760px){.large,.vaste{padding:0 12px}header small,#plein,#lien span{display:none}header.vaste{padding-top:10px;padding-bottom:10px}header svg.logo{width:26px;height:26px}#scene{padding:8px 6px 2px}#route{position:absolute;right:14px;top:12px;font-size:12.5px;padding:2px 10px}#recit,#recit:has(#valeur.repos){grid-template-columns:1fr;gap:4px;padding:12px 16px 14px;min-height:104px;align-content:start}#valeur{text-align:left;border:0;padding:0;display:flex;gap:8px;align-items:baseline}#valeur b{font-size:18px}#phrase{font-size:16.5px}#sous{font-size:13.5px;line-height:22px;min-height:44px}.bas{grid-template-columns:1fr;gap:26px;padding:22px 6px 0}.sec{padding:40px 6px 0}.res{grid-template-columns:1fr 1fr;gap:22px}#fil li{grid-template-columns:56px 1fr auto;gap:8px;font-size:13.5px}footer.large{padding:36px 18px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<header class="vaste">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0033a0"/><path d="M10 34h11l5-12 8 22 6-16 3 6h11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div><b>STOP-MNT</b></div>
+  <div class="droite"><div id="lien"><i></i><span>connexion</span></div><button class="bt" id="revoir" disabled>Rejouer</button><button class="bt" id="plein">Plein écran</button></div>
+</header>
+<main><div class="vaste">
+  <section class="carte" aria-label="La chaîne en direct">
+    <div id="scene"></div>
+    <div id="recit"><i id="pas" aria-hidden="true"></i><div id="valeur" class="repos"><b></b><span></span></div><div aria-live="polite"><p id="phrase">En attente</p><p id="sous"></p></div><span id="route" class="vide"></span></div>
+  </section>
+  </div><div class="large"><div class="bas">
+    <section><h2>Messages</h2><ul id="fil"><li><time></time><span style="color:var(--doux)"></span></li></ul></section>
+    <section><h2>État</h2><div class="nb"><div><span id="t_voir">patients à voir</span><b id="n_voir">…</b></div><div><span>en liaison</span><b id="n_lien">…</b></div><div><span>mesures en 24 heures</span><b id="n_mes">…</b></div><div><span>services en marche</span><b id="n_srv">…</b></div><div><span>dernière sauvegarde</span><b id="n_sauv">…</b></div></div></section>
+  </div>
+  <section class="sec"><h2>Réseau retenu par zone</h2>
+    <div class="terr"><div id="cadre"><canvas id="terr" role="img" aria-label="Carte de l'Atlantique : zones servies en LoRaWAN et en 4G"></canvas></div>
+      <div class="cle"><span><i style="background:#df9468"></i>LoRaWAN, 77 % des patients</span><span><i style="background:#a3b8df"></i>4G, 23 %</span><span><b style="color:#7a3208;width:11px;font-size:10px">▲</b>193 passerelles</span><hr><span><i class="r" style="background:#232830"></i>patient</span><span><i class="r" style="background:#c98a12"></i>patient à surveiller</span><span><i class="r" style="background:#b3161b"></i>alerte critique</span><hr><a class="lien" href="console/">Console de dimensionnement</a></div></div></section>
+  <section class="sec"><h2>Résultats du mémoire</h2>
+    <div class="res"><div><b>4 à 8 fois</b><p>moins de portée en intérieur</p></div><div><b>6 octets</b><p>de récapitulatif par jour</p></div><div><b>32 à 76 patients</b><p>pour rentabiliser une passerelle</p></div><div><b>9 à 15 %</b><p>d'économie sur le tout 4G</p></div></div></section>
+</div></main>
+<footer class="large"><p>Patients fictifs. Master SIRI, IFRI, Université d'Abomey-Calavi. <a class="lien" href="https://github.com/Apasize/stopmnt">Code</a></p></footer>
+<dialog id="info"><h3></h3><p></p><div class="tec"></div><button class="bt" onclick="this.parentElement.close()">Fermer</button></dialog>
+<script>
+const $ = s => document.querySelector(s), NS = 'http://www.w3.org/2000/svg'
+const NOMS = { abomey_calavi: 'Abomey-Calavi', allada: 'Allada', kpomasse: 'Kpomassè', ouidah: 'Ouidah', so_ava: 'Sô-Ava', toffo: 'Toffo', tori_bossito: 'Tori-Bossito', ze: 'Zè' }
+const COUL = { normal: '#0033a0', alerte: '#c98a12', critique: '#b3161b', prise: '#1d7a50', recap: '#0033a0', lora: '#b8693a' }
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// ───── Le décor. Deux dispositions : écran large et téléphone ─────
+// Une grille : toutes les cartes ont la même taille, les lignes sont droites, à angles arrondis, et ne se croisent pas.
+// Rangée du haut : la mesure monte vers le médecin. Rangée du bas : la notification revient vers le smartphone.
+const LARGE = { vb: [0, 0, 1654, 436], w: 124, h: 92, f: 14.5, leg: [827, 425],
+  zones: [['zpatient', 'Chez le patient', 10, 8, 318, 388], ['zreseau', 'Réseau', 426, 8, 148, 388], ['internet', 'Internet', 622, 8, 160, 388], ['zserveur', 'Serveur', 822, 8, 622, 388], ['medecin', 'Soignant', 1496, 8, 148, 388]],
+  p: { capteur: [84, 224], pont: [254, 128], tel: [254, 320], passerelle: [500, 128], tour: [500, 320], firebase: [702, 320], verif: [896, 128], compare: [1054, 128], garde: [1212, 128], acces: [1370, 128], notif: [1054, 320], copie: [1370, 320], medecin: [1570, 128] },
+  l: { 'capteur-pont': [[146, 224], [169, 224], [169, 128], [192, 128]], 'capteur-tel': [[146, 224], [169, 224], [169, 320], [192, 320]], 'pont-passerelle': [[316, 128], [438, 128]], 'pont-tour': [[316, 152], [377, 152], [377, 296], [438, 296]], 'tel-tour': [[316, 320], [438, 320]],
+    'passerelle-verif': [[562, 128], [834, 128]], 'tour-verif': [[562, 296], [598, 296], [598, 128], [834, 128]], 'firebase-tour': [[640, 320], [562, 320]], 'notif-firebase': [[992, 320], [764, 320]], 'verif-compare': [[958, 128], [992, 128]], 'compare-garde': [[1116, 128], [1150, 128]], 'garde-acces': [[1274, 128], [1308, 128]],
+    'garde-notif': [[1212, 174], [1212, 320], [1116, 320]], 'garde-copie': [[1212, 174], [1212, 320], [1308, 320]], 'acces-medecin': [[1432, 128], [1508, 128]] },
+  verrous: [[377, 128], [377, 224], [377, 320], [802, 128], [598, 320], [802, 320], [1470, 128]] }
+const ETROIT = { vb: [0, 0, 400, 826], w: 158, h: 46, f: 13.5, leg: [200, 815],
+  zones: [['zpatient', 'Chez le patient', 6, 6, 388, 154], ['zreseau', 'Réseau', 6, 196, 388, 78], ['internet', 'Internet', 6, 296, 388, 78], ['zserveur', 'Serveur', 6, 396, 388, 294], ['medecin', 'Soignant', 6, 712, 388, 80]],
+  p: { capteur: [200, 56], pont: [96, 128], tel: [304, 128], passerelle: [96, 244], tour: [304, 244], firebase: [304, 344], verif: [96, 448], compare: [96, 518], garde: [96, 588], acces: [96, 658], notif: [304, 518], copie: [304, 658], medecin: [96, 762] },
+  l: { 'capteur-pont': [[200, 79], [200, 92], [96, 92], [96, 105]], 'capteur-tel': [[200, 79], [200, 92], [304, 92], [304, 105]], 'pont-passerelle': [[96, 151], [96, 221]], 'pont-tour': [[130, 151], [130, 178], [270, 178], [270, 221]], 'tel-tour': [[304, 151], [304, 221]],
+    'passerelle-verif': [[96, 267], [96, 425]], 'tour-verif': [[270, 267], [270, 285], [96, 285], [96, 425]], 'firebase-tour': [[304, 321], [304, 267]], 'notif-firebase': [[304, 495], [304, 367]], 'verif-compare': [[96, 471], [96, 495]], 'compare-garde': [[96, 541], [96, 565]], 'garde-acces': [[96, 611], [96, 635]],
+    'garde-notif': [[175, 588], [304, 588], [304, 541]], 'garde-copie': [[175, 588], [304, 588], [304, 635]], 'acces-medecin': [[96, 681], [96, 739]] },
+  verrous: [[96, 178], [200, 178], [304, 178], [96, 385], [304, 294], [304, 385], [96, 701]] }
+// Fiches : [nom, rôle, [réglages réels du prototype], [ce que le mémoire prévoit]]
+const POSTES = {
+  capteur: ['Capteur', 'Tension, glycémie, fréquence cardiaque, oxygène.', [['Liaison', 'Bluetooth, vers le pont ou vers le smartphone'], ['Démonstration', 'capteur simulé']], [['Protection', 'Bluetooth chiffré, appairage fait une fois par l\'agent']]],
+  pont: ['Pont', 'Boîtier du patient sans smartphone. Il garde chaque mesure et l\'envoie par LoRaWAN ou par 4G, selon la zone.', [['Mesure', '8 octets par radio, numérotée'], ['Seuils', 'comparés dans le pont ; en LoRaWAN, une alerte part en trame confirmée, renvoyée sans accusé'], ['LoRaWAN', 'module radio LA66'], ['Retour au pont', 'accusé radio d\'une alerte, récapitulatif quotidien'], ['Retour au patient', 'appel du médecin'], ['4G', 'pont joué par l\'ordinateur : HTTPS, flux continu en MQTT sur TLS 1.3'], ['Identité', 'clé LoRaWAN, ou certificat X.509 valable un an']], [['Coupure', 'mesures gardées 72 h'], ['Alerte sans accusé', 'signal au patient par le pont'], ['Journal', 'chiffré en AES dans la puce']]],
+  tel: ['Smartphone', 'Chez le patient équipé, il remplace le pont : l\'application envoie les mesures et reçoit les notifications.', [['Application', 'Flutter, Android'], ['Connexion', '4G ou Wi-Fi, HTTPS'], ['Seuils', 'comparés dans l\'application, même sans réseau, puis au serveur'], ['Alerte', 'affichée sur place ; le médecin répond par notification'], ['Coupure', 'mesures gardées puis renvoyées'], ['Serveur', 'reconnu par l\'autorité de certification STOP-MNT'], ['Démonstration', 'une patiente avec smartphone, un patient avec pont']]],
+  passerelle: ['Passerelle LoRaWAN', 'Reçoit la radio des ponts alentour et la passe sur Internet. Une seule ligne pour tous ses patients.', [['Matériel', 'Dragino LPS8v2'], ['Bande', 'EU868'], ['Serveur réseau', 'ChirpStack, dans la passerelle : intégrité, anti-rejeu, déchiffrement'], ['Alerte', 'trame confirmée'], ['Routine', 'trame non confirmée, récapitulatif de 6 octets'], ['Remise au serveur', 'connecteur avec clé secrète, réseau local sans TLS']], [['Lien au serveur', '4G, MQTT sur TLS, un certificat par passerelle'], ['Serveur réseau', 'ChirpStack commun au département, doublé']]],
+  tour: ['Antenne 4G', 'Le pont ou le smartphone lui parle par radio. L\'opérateur relie ensuite à Internet.', [['Réseau', 'celui de l\'opérateur, une ligne par patient'], ['Chiffrement', 'TLS, jusqu\'au serveur'], ['Démonstration', 'le pont joué par l\'ordinateur passe par sa connexion']], [['Repli', '2G'], ['Accès', 'APN privé si possible']]],
+  internet: ['Internet', 'Relie l\'antenne, la passerelle, Firebase et le serveur.', [['Mesures', 'HTTPS, TLS 1.2 ou 1.3'], ['Flux continu', 'MQTT, TLS 1.3 et certificat obligatoire']]],
+  firebase: ['Firebase', 'Serveurs de Google, sur Internet. Ils font sonner le smartphone, même application fermée.', [['Serveur vers Google', 'TLS, clé de service'], ['Google vers smartphone', 'TLS'], ['Destinataire', 'jeton propre à l\'application installée'], ['Contenu', '« Nouvelle alerte, ouvrez l\'application », sans valeur médicale ni nom'], ['Lecture de la valeur', 'dans l\'application, en HTTPS']], [['Second canal', 'SMS sans donnée clinique']]],
+  verif: ['Vérification', 'Cinq contrôles avant tout enregistrement.', [['1. Transport', 'TLS, sinon refus'], ['2. Débit', '120 requêtes par minute et par compte'], ['3. Identité', 'compte, certificat ou pont connu, non révoqué'], ['4. Valeur', 'format et cohérence, sinon refusée'], ['5. Doublon', 'mesure renvoyée, une seule ligne'], ['Radio', 'intégrité et anti-rejeu déjà vérifiés par ChirpStack'], ['Logiciels', 'Nginx, FastAPI, Mosquitto']]],
+  garde: ['Enregistrement', 'La mesure et son alerte sont écrites en une seule fois : ensemble ou pas du tout.', [['Mesures, alertes, dossiers', 'PostgreSQL 16'], ['Flux continu', 'InfluxDB, 90 jours']], [['Continuité', 'base répliquée en direct'], ['Identité', 'nom et mesures dans deux bases séparées'], ['Hébergement', 'Data Center national']]],
+  compare: ['Analyse', 'Compare chaque mesure aux seuils et fixe le niveau de l\'alerte.', [['Premier tri', 'à la source, dans le pont et dans l\'application'], ['Pourquoi ici aussi', 'le médecin règle les seuils de son patient, ici et sur le smartphone'], ['Programme', 'FastAPI'], ['Flux continu', 'enregistré sans analyse'], ['Tension haute', 'alerte dès 160/100, critique dès 180/110 mmHg, une des deux valeurs suffit'], ['Glycémie haute', 'alerte dès 1,80, critique dès 2 g/L'], ['Glycémie basse', 'alerte dès 0,80, critique dès 0,70 g/L']], [['Seuils', 'à fixer avec les cliniciens']]],
+  notif: ['Notifications', 'Programme du serveur. Il prend les alertes en attente et demande à Firebase de prévenir le smartphone.', [['Programme', 'conteneur worker'], ['File d\'attente', 'Redis'], ['Moments', 'à l\'alerte, si le smartphone ne l\'a pas déjà affichée, puis quand un médecin l\'a vue'], ['Voie', 'mêmes alertes en LoRaWAN et en 4G'], ['Sans smartphone', 'pas de notification, le médecin appelle']], [['Sans réponse', 'agent prévenu, puis soignant, 15 et 30 min proposées']]],
+  acces: ['Contrôle d\'accès', 'Seconde porte du serveur, côté soignants.', [['Connexion', 'jeton de 8 h, révoqué à la déconnexion'], ['Mot de passe', 'haché avec bcrypt'], ['Périmètre', 'le médecin ne voit que son département'], ['Essais', '10 connexions par minute et par adresse']], [['Connexion', 'double facteur'], ['Lecture', 'chaque consultation tracée']]],
+  copie: ['Sauvegarde', 'Copie des bases.', [['Fréquence', 'toutes les heures'], ['Durée', '7 jours'], ['Emplacement', 'machine du serveur'], ['Restauration', 'testée']], [['Règle 3-2-1', 'trois copies, deux supports, une hors site']]],
+  medecin: ['Médecin', 'Voit les mesures, ouvre le dossier, prend l\'alerte en charge.', [['Plateforme', 'web, relue toutes les 4 s'], ['Lien', 'Internet, en HTTPS'], ['Prise en charge', 'nom et heure enregistrés'], ['Patient', 'notification sur le smartphone, sinon bouton Appeler']]],
+  zpatient: ['Chez le patient', 'Un capteur, et un seul relais : le smartphone du patient équipé, ou un pont.', [['Sans réseau', 'le relais garde les mesures et les renvoie'], ['Preuve', 'récapitulatif quotidien des mesures enregistrées']]],
+  zreseau: ['Réseau longue portée', 'Porte la mesure du domicile jusqu\'à Internet. Le choix dépend de la zone.', [['Patients groupés', 'LoRaWAN, une passerelle partagée'], ['Patients dispersés', '4G de l\'opérateur'], ['Patient équipé', 'connexion de son smartphone']]],
+  zserveur: ['Serveur', 'Neuf services Docker, rangés en niveaux.', [['1. Entrée', 'Nginx pour le web, Mosquitto pour les ponts'], ['2. Traitement', 'FastAPI, worker'], ['3. Données', 'PostgreSQL, InfluxDB, Redis, fermés à l\'extérieur'], ['4. Surveillance', 'Grafana, sauvegarde'], ['Tests', '46 vérifications automatiques']], [['Continuité', 'services doublés, site secondaire']]],
+  secu: ['Sécurité', 'Une protection sur chaque tronçon.', [['Pont, LoRaWAN', 'AES-128, compteur contre le rejeu'], ['Pont, Internet', 'TLS, certificat par pont'], ['Smartphone, Internet', 'HTTPS, compte du patient'], ['Firebase', 'TLS, aucune valeur médicale dans le message'], ['Serveur, médecin', 'HTTPS, compte et rôle'], ['Pont volé', 'révoqué seul']], [['Passerelle, serveur', 'MQTT sur TLS'], ['Serveur', 'disques chiffrés']]] }
+const NATURE = { 'capteur-pont': 'ble', 'capteur-tel': 'ble', 'pont-passerelle': 'lora', 'pont-tour': 'cell', 'tel-tour': 'cell', 'passerelle-verif': 'net', 'tour-verif': 'net', 'firebase-tour': 'net', 'notif-firebase': 'net', 'acces-medecin': 'net' }
+const TRAIT = { ble: '#98a1b1', lora: '#cf7d4b', cell: '#6f87bd', net: '#a9b9dc' }, RADIO = ['ble', 'lora', 'cell']
+const SERVICE = { verif: ['mqtt'], garde: ['postgres', 'influxdb'], notif: ['redis'] }
+let D = LARGE, services = {}
+// Icônes Lucide (licence ISC), les mêmes que sur la plateforme
+const ICONES = {
+  capteur: '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  pont: '<path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+  tel: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  passerelle: '<rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6.01 18H6"/><path d="M10.01 18H10"/><path d="M15 10v4"/><path d="M17.84 7.17a4 4 0 0 0-5.66 0"/><path d="M20.66 4.34a8 8 0 0 0-11.31 0"/>',
+  tour: '<path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/>',
+  firebase: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+  verif: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  compare: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  garde: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+  copie: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 12a9 3 0 0 0 5 2.69"/><path d="M21 9.3V5"/><path d="M3 5v14a9 3 0 0 0 6.47 2.88"/><path d="M12 12v4h4"/><path d="M13 20a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L12 16"/>',
+  acces: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+  notif: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/>',
+  medecin: '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>' }
+const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e }
+
+// Une ligne brisée, à angles arrondis
+function trace(pts, rayon = 16) {
+  let d = `M${pts[0]}`
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [p, c, n] = [pts[i - 1], pts[i], pts[i + 1]], vers = (q, r) => { const l = Math.hypot(q[0] - c[0], q[1] - c[1]); return [c[0] + (q[0] - c[0]) * r / l, c[1] + (q[1] - c[1]) * r / l] }
+    const R = Math.min(rayon, Math.hypot(p[0] - c[0], p[1] - c[1]) * (i > 1 ? .5 : 1), Math.hypot(n[0] - c[0], n[1] - c[1]) * (i < pts.length - 2 ? .5 : 1))
+    d += ` L${vers(p, R)} Q${c} ${vers(n, R)}`
+  }
+  return d + ` L${pts.at(-1)}`
+}
+const disposition = () => innerWidth > 1050 ? LARGE : ETROIT
+function decor() {
+  D = disposition()
+  const { w, h: ht, f } = D, debout = ht > 60, s = el('svg', { viewBox: D.vb.join(' '), role: 'img', class: D === LARGE ? 'l' : 'e', 'aria-label': 'Architecture : chez le patient, réseau, Internet, serveur et soignant' })
+  let h = '<defs><filter id="ombre" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#1c2b4a" flood-opacity=".05"/><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#1c2b4a" flood-opacity=".06"/></filter></defs>'
+  h += D.zones.map(([k, n, x, y, l, t]) => `<g class="zone" data-k="${k}" tabindex="0" role="button" aria-label="${n}"><rect x="${x}" y="${y}" width="${l}" height="${t}" rx="${debout ? 20 : 15}" fill="${k === 'zreseau' || k === 'internet' ? '#f3f6fc' : '#f8f7f3'}"/><text x="${x + (debout ? 18 : 12)}" y="${y + (debout ? 29 : 19)}" font-size="${f - 1}" font-weight="500" fill="#6a717d">${n}</text></g>`).join('')
+  for (const [k, pts] of Object.entries(D.l)) { const t = NATURE[k], radio = RADIO.includes(t); h += `<path id="r-${k}" ${radio ? 'class="radio"' : ''} d="${trace(pts, debout ? 16 : 10)}" fill="none" stroke="${TRAIT[t] ?? '#cfd2d8'}" stroke-width="${radio ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" ${radio ? 'stroke-dasharray="0.100 9"' : ''}/>` }
+  h += '<g id="traces"></g>'
+  const cad = '<rect x="-4.200" y="-1.100" width="8.400" height="6.400" rx="1.700" fill="#1d7a50"/><path d="M-2.500 -1.100v-1.800a2.500 2.500 0 0 1 5 0v1.800" fill="none" stroke="#1d7a50" stroke-width="1.400"/>'
+  h += D.verrous.map(([x, y]) => `<g class="verrou" data-k="secu" tabindex="0" role="button" aria-label="Sécurité" transform="translate(${x},${y})"><circle r="10" fill="#fff" stroke="#d5e6dc"/>${cad}</g>`).join('') + '<g id="points"></g><g id="vivants"></g>'
+  for (const [k, [x, y]] of Object.entries(D.p)) {
+    const court = { passerelle: 'LoRaWAN', tour: '4G', acces: 'Accès' }[k] ?? POSTES[k][0], b = debout ? 42 : 30, bx = debout ? 0 : -w / 2 + 8 + b / 2, by = debout ? -13 : 0, e = debout ? .98 : .7
+    h += `<g class="poste${k === 'passerelle' ? ' lora' : ''}" id="p-${k}" tabindex="0" role="button" aria-label="${POSTES[k][0]}" data-k="${k}" transform="translate(${x},${y})"><rect class="halo" x="${-w / 2 - 5}" y="${-ht / 2 - 5}" width="${w + 10}" height="${ht + 10}" rx="${debout ? 21 : 17}"/><rect class="boite" filter="url(#ombre)" x="${-w / 2}" y="${-ht / 2}" width="${w}" height="${ht}" rx="${debout ? 16 : 12}"/><rect class="badge" x="${bx - b / 2}" y="${by - b / 2}" width="${b}" height="${b}" rx="${b * .31}"/><g class="ic" transform="translate(${bx},${by}) scale(${e}) translate(-12,-12)">${ICONES[k]}</g><text ${debout ? `y="${ht / 2 - 13}" text-anchor="middle"` : `x="${bx + b / 2 + 9}" y="${f * .35}"`} font-size="${f}" font-weight="500" fill="#232830">${court}</text><g id="e-${k}"></g></g>`
+  }
+  const [lx, ly] = D.leg
+  h += `<g font-size="${f - 1.5}" fill="#6a717d" transform="translate(${lx - 118},${ly})"><line x2="26" y1="-4" y2="-4" stroke="#6f87bd" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.100 8.500"/><text x="35">radio</text><line x1="84" x2="110" y1="-4" y2="-4" stroke="#a9b9dc" stroke-width="2" stroke-linecap="round"/><text x="119">Internet</text><g transform="translate(192,-5)">${cad}</g><text x="202">chiffré</text></g>`
+  s.innerHTML = h; $('#scene').replaceChildren(s)
+  s.querySelectorAll('[data-k]').forEach(g => { const ouvrir = () => fiche(g.dataset.k); g.onclick = ouvrir; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir() } } })
+  for (const k in ecrans) ecran(k, ...ecrans[k]); pannes()
+}
+function fiche(k) {
+  const [n, role, fait, prevu] = POSTES[k], d = $('#info'), dl = l => `<dl>${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`
+  d.querySelector('h3').textContent = n; d.querySelector('p').textContent = role
+  d.querySelector('.tec').innerHTML = `<h4>Prototype</h4>${dl(fait)}` + (prevu ? `<h4>Prévu au déploiement</h4>${dl(prevu)}` : ''); d.showModal(); d.scrollTop = 0
+}
+const ecrans = {}
+// Une étiquette au coin de la carte, comme sur une application : ce que voient le médecin et le patient
+function ecran(k, texte, niveau) {
+  ecrans[k] = [texte, niveau]; const g = $('#e-' + k); if (!g) return; if (!texte) return g.replaceChildren()
+  const f = D.f - 1, l = texte.length * f * .57 + 18, t = f + 11, x = D.w / 2 + 8 - l, y = -D.h / 2 - t / 2
+  g.innerHTML = `<g class="etiq"><rect x="${x}" y="${y}" width="${l}" height="${t}" rx="${t / 2}" fill="${COUL[niveau]}" stroke="#fff" stroke-width="2.500"/><text x="${x + l / 2}" y="${y + t / 2 + f * .35}" text-anchor="middle" font-size="${f}" font-weight="600" fill="#fff">${texte}</text></g>`
+}
+function pannes() { for (const [k, l] of Object.entries(SERVICE)) $('#p-' + k)?.classList.toggle('panne', l.some(x => services[x] === false)) }
+
+// ───── Le mouvement ─────
+const dodo = ms => new Promise(r => setTimeout(r, ms))
+let vite = 1
+glisser.n = 0
+function glisser(g, a, b, ms) {
+  return new Promise(fin => {
+    if (!g.discret) document.querySelectorAll(`#traces [data-e="${a}-${b}"],#traces [data-e="${b}-${a}"]`).forEach(x => x.remove())
+    let p = $(`#r-${a}-${b}`), inverse = false; if (!p) { p = $(`#r-${b}-${a}`); inverse = true }
+    if (!p) return fin(); const L = p.getTotalLength(), radio = p.classList.contains('radio'), tr = el('path', { d: p.getAttribute('d'), fill: 'none', stroke: radio ? '#fff' : g.coul, 'stroke-width': radio ? 12 : 2.2, 'stroke-linecap': 'round', 'stroke-dasharray': `0 ${L + 9}` })
+    if (!g.discret) { if (radio) { const id = 'm' + (++glisser.n), m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: D.vb[2], height: D.vb[3] }); m.append(tr); m.dataset.e = `${a}-${b}`; $('#traces').append(m, el('path', { 'data-e': `${a}-${b}`, class: 'radio', d: p.getAttribute('d'), fill: 'none', stroke: g.coul, 'stroke-width': 4.2, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 9', mask: `url(#${id})` })) } else { tr.dataset.e = `${a}-${b}`; $('#traces').append(tr) } }
+    const t0 = performance.now(), d = calme ? 1 : ms / vite
+    const tic = t => { const f = Math.min(1, Math.max(0, (t - t0) / d)), e = f < .5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2, q = p.getPointAtLength(L * (inverse ? 1 - e : e)); g.placer(q.x, q.y); tr.setAttribute('stroke-dasharray', inverse ? `0 ${L * (1 - e)} ${L * e + .1} 9` : `${L * e + .1} ${L + 9}`); if (f < 1) requestAnimationFrame(tic); else { if (radio && !g.discret) p.style.opacity = 0; fin() } }
+    requestAnimationFrame(tic); setTimeout(fin, d + 900)
+  })
+}
+// La mesure en route : un point lumineux. Il passe derrière les cartes, sa valeur se lit sous le schéma.
+function bille(coul) {
+  const g = el('g', { class: 'bille' }), o = el('circle', { r: 13, fill: coul, opacity: .18 }), c = el('circle', { r: 6, fill: coul, stroke: '#fff', 'stroke-width': 2 }); g.append(o, c); g.setAttribute('visibility', 'hidden'); $('#points').append(g)
+  g.coul = coul; g.couleur = x => { g.coul = x; o.setAttribute('fill', x); c.setAttribute('fill', x) }
+  g.placer = (x, y) => { g.setAttribute('visibility', 'visible'); g.setAttribute('transform', `translate(${x},${y})`) }; g.oter = () => g.remove(); return g
+}
+// ───── Plusieurs messages à la fois : chacun part dès son arrivée, sur son vrai trajet ─────
+let enRoute = 0
+function compter(d) { enRoute += d; const b = $('#route'); b.textContent = enRoute ? `${enRoute} autre${enRoute > 1 ? 's' : ''} en route` : ''; b.classList.toggle('vide', !enRoute) }
+function eclat(k, coul) { const g = $('#p-' + k + ' .halo'); g?.animate([{ opacity: .3, fill: coul }, { opacity: 0, fill: coul }], { duration: 900 }) }
+async function parcourir(g, ks, ms = 620) { for (let i = 1; i < ks.length; i++) { await glisser(g, ks[i - 1], ks[i], ms * vite); eclat(ks[i], g.coul) } g.remove() }
+function mobile(coul) { const g = el('circle', { r: 5.5, fill: coul, stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' }); g.coul = coul; g.discret = true; g.placer = (x, y) => { g.setAttribute('visibility', 'visible'); g.setAttribute('transform', `translate(${x},${y})`) }; $('#vivants').append(g); return g }
+async function trajet(e) {
+  compter(1)
+  try {
+    const radio = e.voie === 'lorawan' ? 'passerelle' : 'tour', src = e.app ? 'tel' : 'pont', push = ['garde', 'notif', 'firebase', 'tour', 'tel']
+    if (e.genre === 'flux') await parcourir(mobile(COUL.prise), ['capteur', 'pont', 'tour', 'verif', 'compare', 'garde'])
+    else if (e.genre === 'recap') await parcourir(mobile(COUL.recap), ['garde', 'compare', 'verif', radio, 'pont'])
+    else if (e.genre === 'prise') { await parcourir(mobile(COUL.prise), ['medecin', 'acces', 'garde']); if (e.joignable) await parcourir(mobile(COUL.prise), push) }
+    else {
+      const al = e.niveau !== 'normal', c = COUL[e.niveau], tot = al && (e.local || e.radio?.confirmee)
+      await parcourir(mobile(tot ? c : COUL.normal), ['capteur', src, radio, 'verif', 'compare'], 720)
+      await parcourir(mobile(al ? c : COUL.normal), ['compare', 'garde'])
+      await Promise.all([parcourir(mobile(al ? c : COUL.normal), ['garde', 'acces', 'medecin']), al && e.joignable && !e.local && parcourir(mobile(c), push)])
+    }
+  } finally { compter(-1) }
+}
+function allumer(k, n) { const g = $('#p-' + k); if (g) { g.style.setProperty('--c', COUL[n]); g.classList.add('vif') } }
+function vif(k, n) { document.querySelectorAll('.poste.vif').forEach(x => x.classList.remove('vif')); for (const x of [].concat(k ?? [])) allumer(x, n) }
+function dire(phrase, sous = '') { $('#phrase').textContent = phrase; $('#sous').textContent = sous }
+// Les contrôles s'affichent un à un, dans l'ordre où le système les fait
+async function cocher(phrase, l) { dire(phrase); for (const t of l) { const x = document.createElement('span'); x.className = 'coche'; x.textContent = t; $('#sous').append(x); await dodo(430 / vite) } await dodo(PAUSE * .7 / vite) }
+function pas(i, n) { $('#pas').style.width = n ? `${Math.round(100 * i / n)}%` : 0 }
+function valeur(v, s, c = '') { $('#valeur').className = c; $('#valeur b').textContent = v; $('#valeur span').textContent = s }
+
+const lieu = e => NOMS[e.commune] ? (['Allada', 'Abomey-Calavi', 'Ouidah'].includes(NOMS[e.commune]) ? `d'${NOMS[e.commune]}` : `de ${NOMS[e.commune]}`) : 'du département'
+const QUOI = { tension: ['tension', 'prend sa tension'], glycemie: ['glycémie', 'mesure sa glycémie'], oxygene: ['oxygène', 'mesure son oxygène'], pouls: ['pouls', 'mesure son pouls'], activite: ['activité', 'envoie son activité'], autre: ['autre mesure', 'envoie une autre mesure'] }
+const temps = s => s < 1 ? "moins d'une seconde" : s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`
+const DUREE = 1400, PAUSE = 950
+
+async function jouerMesure(e, rejeu) {
+  const [nom] = QUOI[e.grandeur], n = e.niveau, txt = e.valeur ?? '…', al = n !== 'normal', N = 6, lora = e.voie === 'lorawan', relais = lora ? 'passerelle' : 'tour', R = e.radio ?? {}, lieu = NOMS[e.commune] ?? '', src = e.app ? 'tel' : 'pont'
+  valeur(txt, e.valeur ? `${nom}, ${e.unite}` : nom); const g = bille(COUL.normal); vif('capteur', 'normal'); pas(0, N)
+  dire(e.differe ? `Renvoi d'une mesure gardée par le ${e.app ? 'smartphone' : 'pont'}` : 'Nouvelle mesure', [lieu, rejeu ? 'rejeu' : performance.now() - e.recu > 6000 ? `reçue il y a ${Math.round((performance.now() - e.recu) / 1000)} s` : ''].filter(Boolean).join(', '))
+  await dodo(PAUSE / vite); await glisser(g, 'capteur', src, 600); vif(src, 'normal'); pas(1, N)
+  // Premier tri à la source : le pont (trame confirmée) ou l'application (alerte affichée sur place)
+  const local = al && (lora ? R.confirmee : !!e.local), montre = e.app && al && (e.local === n || e.local === 'critique')
+  if (lora || e.app || local) await cocher(`Traitement dans le ${e.app ? 'smartphone' : 'pont'}`, e.app ? ['identifiant unique', ...(local ? ['seuil dépassé', 'patient prévenu'] : ['gardée si coupure'])] : lora ? ['numérotée', 'gardée dans le journal', local ? 'seuil dépassé' : 'sous le seuil'] : ['seuil dépassé'])
+  if (local) { g.couleur(COUL[n]); vif(src, n); ecran(src, txt, n) }
+  dire(lora ? 'Émission radio du pont' : e.app ? 'Envoi par le smartphone' : 'Envoi par le pont', lora ? `${R.octets ?? 8} octets, chiffrés, trame ${R.confirmee ? 'confirmée' : 'non confirmée'}` : 'HTTPS')
+  await glisser(g, src, relais, DUREE * 1.2); vif(relais, local ? n : lora ? 'lora' : 'normal')
+  if (lora) { dire('Réception par la passerelle', R.rssi != null ? `${String(Math.round(R.rssi)).replace('-', '−')} dBm, SNR ${String(R.snr).replace('.', ',')} dB, SF${R.sf}` : ''); await dodo(PAUSE * 1.3 / vite); await cocher('Serveur réseau ChirpStack', ['intégrité', 'compteur anti-rejeu', 'déchiffrement', ...(R.confirmee ? ['accusé au pont'] : [])]); if (R.confirmee) { const c = bille(COUL.prise); await glisser(c, relais, src, 900); c.oter(); ecran(src, 'accusé reçu', 'prise'); await dodo(PAUSE * .5 / vite) } }
+  else { dire('Réseau de l\'opérateur', 'antenne 4G'); await dodo(PAUSE * .5 / vite) }
+  dire('Passage au serveur', lora ? 'réseau local ici, Internet au déploiement' : 'Internet'); await glisser(g, relais, 'verif', 1500); vif('verif', local ? n : 'normal'); pas(2, N); await cocher('Vérification', lora ? ['connecteur autorisé', 'pont connu', 'valeur plausible', 'pas de doublon'] : ['TLS', 'débit', 'compte reconnu', 'valeur plausible', 'pas de doublon'])
+  await glisser(g, 'verif', 'compare', 600); vif('compare', n); pas(3, N)
+  const u = e.grandeur === 'glycemie' ? ' g/L' : ''
+  if (al) { g.couleur(COUL[n]); valeur(txt, `${nom}, ${e.unite}`, n); dire(n === 'critique' ? 'Valeur critique' : 'Valeur à surveiller', `${e.compare}${u}, seuil ${e.seuil}${u}`) } else dire('Valeur normale', '')
+  await dodo(PAUSE * 1.4 / vite); await glisser(g, 'compare', 'garde', 600); vif('garde', n); pas(4, N)
+  dire(al ? 'Enregistrement de la mesure et de l\'alerte' : 'Enregistrement de la mesure', e.differe ? 'mesure différée' : `${temps(e.delai_s)} après la mesure`); await dodo(PAUSE * 1.2 / vite)
+  const medecin = async () => { await glisser(g, 'garde', 'acces', 600); await glisser(g, 'acces', 'medecin', 900); g.oter() }
+  if (al) {
+    const pousser = e.joignable && !montre; dire(pousser ? 'Alerte au médecin et au patient' : 'Alerte au médecin', pousser ? '' : montre ? 'patient déjà prévenu par son smartphone' : e.app ? 'smartphone non connecté' : 'patient sans smartphone, à appeler'); pas(5, N); await dodo(PAUSE * .8 / vite)
+    const l = [medecin().then(() => { ecran('medecin', e.valeur, n); allumer('medecin', n) })]
+    if (pousser) l.push(prevenir(bille(COUL[n]), n).then(() => ecran('tel', 'nouvelle alerte', n)))
+    await Promise.all(l); vif(pousser || montre ? ['medecin', 'tel'] : 'medecin', n)
+  } else { pas(5, N); await medecin(); ecran('medecin', txt, 'normal'); vif('medecin', 'normal'); dire('Mesure au dossier', '') }
+  pas(6, N); await dodo(PAUSE * 1.8 / vite)
+}
+// Le message au patient : serveur, Firebase sur Internet, antenne, smartphone
+async function prevenir(g, n) { for (const [a, b, ms] of [['garde', 'notif', 800], ['notif', 'firebase', 900], ['firebase', 'tour', 600], ['tour', 'tel', 900]]) { await glisser(g, a, b, ms); allumer(b, n) } g.oter() }
+async function jouerPrise(e) {
+  valeur('✓', 'prise en charge', 'prise'); vif('medecin', 'prise'); pas(0, 4); dire('Prise en charge par le médecin', NOMS[e.commune] ?? ''); await dodo(PAUSE * 1.2 / vite); ecran('medecin', 'prise en charge', 'prise')
+  const g = bille(COUL.prise); await glisser(g, 'medecin', 'acces', 900); vif('acces', 'prise'); pas(1, 4); await cocher('Contrôle d\'accès', ['compte', 'rôle de médecin', 'même département'])
+  await glisser(g, 'acces', 'garde', 600); vif('garde', 'prise'); pas(2, 4); dire('Enregistrement', 'nom du médecin et heure'); await dodo(PAUSE / vite)
+  if (e.joignable) { pas(3, 4); dire('Notification au patient', 'un médecin a vu votre alerte'); await prevenir(g, 'prise'); ecran('tel', 'alerte vue', 'prise'); vif(['medecin', 'tel'], 'prise'); dire('Patient prévenu', '') }
+  else { g.oter(); dire('Alerte prise en charge', 'appel du médecin au patient') }
+  pas(4, 4); await dodo(PAUSE * 1.8 / vite)
+}
+async function jouerRecap(e) {
+  const relais = e.voie === 'lorawan' ? 'passerelle' : 'tour'
+  valeur('6', 'octets', ''); vif('garde', 'recap'); pas(0, 3); dire('Récapitulatif quotidien', `dernier numéro reçu : ${e.dernier}`)
+  const g = bille(COUL.recap); await dodo(PAUSE / vite); for (const [a, b] of [['garde', 'compare'], ['compare', 'verif'], ['verif', relais], [relais, 'pont']]) { await glisser(g, a, b, a === 'verif' ? 1300 : 700); allumer(b, 'recap') }
+  vif('pont', 'recap'); pas(3, 3); g.oter(); dire('Récapitulatif reçu par le pont', e.manquants ? `${e.manquants} manquante${e.manquants > 1 ? 's' : ''}` : 'aucune manquante'); await dodo(PAUSE * 1.8 / vite)
+}
+
+// ───── La file : une histoire à la fois, les urgences d'abord ─────
+const file = []; let occupe = false, derniere = null
+const poids = e => e.genre === 'prise' ? 0 : e.genre === 'mesure' && e.niveau !== 'normal' ? 1 : e.genre === 'recap' ? 2 : 3
+function neuf() { for (const i of ['points', 'traces']) $('#' + i)?.replaceChildren(); document.querySelectorAll('#scene .radio').forEach(p => p.style.opacity = ''); vif(null); for (const k of ['medecin', 'tel', 'pont']) ecran(k, '') }
+let repos = 0
+async function derouler() {
+  if (occupe) return; occupe = true; clearTimeout(repos)
+  while (file.length) {
+    file.sort((a, b) => poids(a) - poids(b) || (a.t < b.t ? -1 : 1))
+    vite = file.length > 1 ? 1.7 : 1
+    const e = file.shift(); neuf()
+    try { if (e.genre === 'mesure') { await jouerMesure(e, e.rejeu); if (!e.rejeu) { derniere = e; $('#revoir').disabled = false } } else if (e.genre === 'prise') await jouerPrise(e); else await jouerRecap(e) } catch (err) { console.error(err) }
+  }
+  occupe = false
+  repos = setTimeout(() => { neuf(); pas(0, 0); valeur('', '', 'repos'); dire('En attente', '') }, 9000)
+}
+$('#revoir').onclick = () => { if (derniere) { file.push({ ...derniere, rejeu: true }); derouler() } }
+$('#plein').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+
+function ligne(e, neuf) {
+  const li = document.createElement('li'), h = new Date(e.t).toLocaleTimeString('fr-FR'), ou = NOMS[e.commune] ? `, ${NOMS[e.commune]}` : ''
+  let t, p, c
+  if (e.genre === 'mesure') { const n = QUOI[e.grandeur][0]; t = `${n[0].toUpperCase() + n.slice(1)}${e.valeur ? ' ' + e.valeur : ''}${ou}`; if (e.differe) t += ', différée'; if (e.voie === 'lorawan') t += ', LoRaWAN'; [p, c] = e.niveau === 'critique' ? ['critique', 'critique'] : e.niveau === 'alerte' ? ['à surveiller', 'alerte'] : ['normale', ''] }
+  else if (e.genre === 'prise') { t = `Alerte${ou}`; p = 'prise en charge'; c = 'prise' }
+  else { t = `Récapitulatif${ou}`; p = e.manquants ? `${e.manquants} manquante${e.manquants > 1 ? 's' : ''}` : 'complet'; c = 'neutre' }
+  li.innerHTML = '<time></time><span></span><span></span>'; li.children[0].textContent = h; li.children[1].textContent = t; li.children[2].textContent = p; li.children[2].className = 'puce ' + c; if (neuf) li.className = 'neuf'
+  if (!$('#fil').dataset.plein) { $('#fil').replaceChildren(); $('#fil').dataset.plein = 1 } $('#fil').prepend(li); while ($('#fil').children.length > 5) $('#fil').lastChild.remove()
+}
+
+// ───── Le direct ─────
+const vus = new Set(), prises = new Map(); let etat = null
+// Un seul clic du médecin couvre toutes les alertes du patient : on le raconte une seule fois.
+function repete(e) { if (e.genre !== 'prise') return false; const t = Date.parse(e.t), a = prises.get(e.code); prises.set(e.code, t); return a !== undefined && Math.abs(t - a) < 10000 }
+function recevoir(l) { for (const e of l) { if (vus.has(e.cle)) continue; vus.add(e.cle); if (repete(e)) continue; ping(e); if (e.genre === 'flux') { trajet(e); continue } ligne(e, true)
+  // Une seule histoire racontée à la fois ; les autres messages circulent en même temps, sans attendre
+  e.recu = performance.now(); if (occupe || file.length) { trajet(e); if (poids(e) < 2 && file.length < 4) file.push(e) } else file.push(e); derouler() } }
+function ancien(l) { for (const e of l) if (!vus.has(e.cle)) { vus.add(e.cle); if (e.genre !== 'flux' && !repete(e)) { ligne(e); if (e.genre === 'mesure') { derniere = e; $('#revoir').disabled = false } } } }
+function majEtat(s) { if (!s) return; const premier = !etat; etat = s; if (premier && res) preparer(); services = s.services; pannes(); const ok = Object.values(services).filter(Boolean).length; $('#n_voir').textContent = s.a_voir; $('#t_voir').textContent = s.a_voir > 1 ? 'patients à voir' : 'patient à voir'; $('#n_lien').textContent = `${s.en_liaison} sur ${s.patients}`; $('#n_mes').textContent = s.mesures_24h.toLocaleString('fr-FR'); $('#n_srv').textContent = `${ok} sur 4`; $('#n_sauv').textContent = s.sauvegarde ? new Date(s.sauvegarde).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '…' }
+function lien(ok, t) { $('#lien').className = ok ? 'ok' : 'ko'; $('#lien span').textContent = t }
+const flux = new EventSource('api/flux')
+flux.addEventListener('debut', m => { const d = JSON.parse(m.data); lien(true, 'en direct'); majEtat(d.etat); ancien(d.evenements) })
+flux.addEventListener('historique', m => ancien(JSON.parse(m.data)))
+flux.addEventListener('etat', m => majEtat(JSON.parse(m.data)))
+flux.addEventListener('evenements', m => recevoir(JSON.parse(m.data)))
+flux.addEventListener('serveur', m => { const o = JSON.parse(m.data).ok; lien(o, o ? 'en direct' : 'serveur injoignable') })
+flux.onerror = () => lien(false, 'reconnexion')
+
+// ───── La carte ─────
+let res = null, geo = null, fondCarte = null; const pings = []
+function hacher(id) { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 } return h / 4294967296 }
+function position(code, com) { const l = geo?.cumul[com]; if (!l) return null; return (l.l.find(([v]) => v >= hacher(code) * l.tot) ?? l.l.at(-1))[1] }
+function ping(e) { if (geo && e.commune) pings.push({ code: e.code, com: e.commune, t: performance.now(), n: e.genre === 'prise' ? 'prise' : e.niveau ?? 'normal' }) }
+function preparer() {
+  const cv = $('#terr'), l = Math.min(cv.parentElement.clientWidth, 720), M = res.mailles, k = Math.cos(6.6 * Math.PI / 180), lo = M.map(m => m[0]), la = M.map(m => m[1]), x0 = Math.min(...lo), x1 = Math.max(...lo), y0 = Math.min(...la), y1 = Math.max(...la)
+  const W = Math.min(l, 560 * (x1 - x0) * k / (y1 - y0)), H = W * (y1 - y0) / ((x1 - x0) * k), dpr = devicePixelRatio || 1, s = W / ((x1 - x0) * k), cumul = {}
+  for (const m of M) { const c = (cumul[m[5]] ??= { tot: 0, l: [] }); if (m[2] > 0) { c.tot += m[2]; c.l.push([c.tot, m]) } }
+  geo = { W, H, dpr, X: o => (o - x0) * k * s, Y: a => H - (a - y0) * s, cumul }
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'
+  fondCarte = document.createElement('canvas'); fondCarte.width = cv.width; fondCarte.height = cv.height; const f = fondCarte.getContext('2d'); f.scale(dpr, dpr); const c = Math.max(1.4, 500 / 111320 * s * 1.04)
+  for (const m of M) { f.globalAlpha = .3 + .7 * Math.min(1, Math.sqrt(m[2] / 25)); f.fillStyle = m[3] ? '#df9468' : '#a3b8df'; f.fillRect(geo.X(m[0]) - c / 2, geo.Y(m[1]) - c / 2, c, c) }
+  f.globalAlpha = 1; for (const m of M) if (m[4]) { const x = geo.X(m[0]), y = geo.Y(m[1]); f.beginPath(); f.moveTo(x, y - 3.2); f.lineTo(x + 2.9, y + 2.2); f.lineTo(x - 2.9, y + 2.2); f.closePath(); f.fillStyle = '#7a3208'; f.fill(); f.strokeStyle = '#fff'; f.lineWidth = .5; f.stroke() }
+  const pts = (etat?.ponts ?? []).map(p => position(p.code, p.commune)).filter(Boolean).map(m => [geo.X(m[0]), geo.Y(m[1])])
+  f.font = `500 ${W > 400 ? 13.5 : 12}px Fira`; f.textAlign = 'center'; f.textBaseline = 'middle'
+  for (const m of Object.values(res.communes)) { const w = f.measureText(m.nom).width + 10, [x, y] = [[0, -17], [0, 19], [0, -38], [0, 40], [-52, 0], [52, 0], [-56, -26], [56, -26], [-56, 28], [56, 28]].map(([dx, dy], i) => { const a = Math.min(Math.max(geo.X(m.lon) + dx, w / 2 + 2), W - w / 2 - 2), b = geo.Y(m.lat) + dy; return [a, b, i + 100 * pts.filter(([u, v]) => Math.abs(u - a) < w / 2 + 11 && Math.abs(v - b) < 23).length] }).sort((a, b) => a[2] - b[2])[0]; f.fillStyle = 'rgba(249,248,245,.88)'; f.beginPath(); f.roundRect(x - w / 2, y - 9, w, 18, 5); f.fill(); f.fillStyle = '#232830'; f.fillText(m.nom, x, y + 1) }
+}
+function peindre(t) {
+  if (fondCarte && etat) {
+    const cv = $('#terr'), g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(fondCarte, 0, 0); g.scale(geo.dpr, geo.dpr)
+    for (const p of etat.ponts) { const m = position(p.code, p.commune); if (!m) continue; const x = geo.X(m[0]), y = geo.Y(m[1]); g.beginPath(); g.arc(x, y, 5.6, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = p.niveau === 'normal' ? '#232830' : COUL[p.niveau]; g.fill() }
+    for (let i = pings.length - 1; i >= 0; i--) { const p = pings[i], f = (t - p.t) / 3200; if (f > 1) { pings.splice(i, 1); continue } const m = position(p.code, p.com); if (!m) continue; for (const d of [0, .28]) { const q = (f - d) / .72; if (q < 0 || q > 1) continue; g.globalAlpha = 1 - q; g.strokeStyle = COUL[p.n]; g.lineWidth = 2; g.beginPath(); g.arc(geo.X(m[0]), geo.Y(m[1]), 6 + q * 32, 0, 7); g.stroke() } g.globalAlpha = 1 }
+  }
+  requestAnimationFrame(peindre)
+}
+decor(); document.fonts.ready.then(() => fetch('carte_reseau.json')).then(r => r.json()).then(j => { res = j; preparer() }); requestAnimationFrame(peindre)
+let larg = innerWidth; addEventListener('resize', () => { if (innerWidth === larg) return; larg = innerWidth; if (disposition() !== D && !occupe) decor(); if (res) preparer() })
+</script></body></html>

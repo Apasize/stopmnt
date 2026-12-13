@@ -13,17 +13,24 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'demo_backend.dart';
+import 'seuils.dart';
 
 class ApiService {
-  // Adresse du serveur, à fixer au build : --dart-define=API_BASE_URL=https://<serveur>/api/v1
+  // IP Tailscale du serveur — joignable depuis n'importe quel réseau.
+  // Surchargeable au build : --dart-define=API_BASE_URL=https://192.168.1.100/api/v1
   static const String _baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://localhost/api/v1',
+    defaultValue: 'https://127.0.0.1/api/v1',
   );
   static const _storage = FlutterSecureStorage();
 
   // Callback appelé avec true/false selon la joignabilité du serveur
   static void Function(bool)? onConnectivite;
+
+  // 502, 503, 504 : Nginx répond mais l'API derrière lui est indisponible.
+  // Pour l'application, c'est un serveur injoignable : bandeau hors ligne,
+  // puis vidage de la file au premier appel qui aboutit de nouveau.
+  static bool _serveurRepond(int code) => !(code == 502 || code == 503 || code == 504);
 
   // Callback appelé quand le serveur répond 401 — l'app doit se déconnecter
   static VoidCallback? onTokenExpire;
@@ -52,6 +59,63 @@ class ApiService {
 
   static int get nbEnAttente => _queue.length;
 
+  // ── Seuils du patient ─────────────────────────────────
+  // Gardés sur le téléphone : la comparaison marche sans réseau.
+  static String _cleSeuils(String patientId) => 'seuils_v1_$patientId';
+  static Seuils _seuils = const Seuils();
+
+  /// Affiche l'alerte sur le téléphone ; rend true si elle a pu être montrée.
+  static Future<bool> Function(AlerteLocale)? onAlerteLocale;
+
+  /// Le serveur a créé une alerte : la liste de l'application se met à jour sans attendre.
+  static void Function()? onAlerteEnregistree;
+
+  static Future<void> _chargerSeuils(String patientId) async {
+    _seuils = const Seuils();
+    try {
+      final garde = await _storage.read(key: _cleSeuils(patientId));
+      if (garde != null && _patientId == patientId) {
+        _seuils = Seuils.fromJson(jsonDecode(garde) as Map<String, dynamic>);
+      }
+    } catch (_) {}
+  }
+
+  /// Niveau d'une mesure selon les seuils actuels du patient : 'critique', 'alerte' ou null.
+  static String? niveauDe(String capteur, Map<String, dynamic> mesures) => _seuils.evaluer(capteur, mesures)?.niveau;
+
+  /// À appeler une fois la session ouverte. Sans réponse, les derniers seuils connus restent.
+  static Future<void> actualiserSeuils() async {
+    final patient = _patientId;
+    if (_modeDemo || patient == null) return;
+    try {
+      final response = await _doGet('/mesures/seuils');
+      if (response.statusCode != 200 || _patientId != patient) return;
+      _seuils = Seuils.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+      await _storage.write(key: _cleSeuils(patient), value: response.body);
+    } catch (_) {}
+  }
+
+  /// Compare la mesure aux seuils et prévient le patient tout de suite.
+  /// Rend le niveau réellement affiché, pour que le serveur n'envoie pas la même alerte deux fois.
+  static Future<String?> _prevenirSurPlace(String capteur, Map<String, dynamic> mesures) async {
+    final alerte = _seuils.evaluer(capteur, mesures);
+    if (alerte == null || onAlerteLocale == null) return null;
+    try {
+      return await onAlerteLocale!(alerte).timeout(const Duration(seconds: 3)) ? alerte.niveau : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Appel léger pour savoir si le serveur répond de nouveau (voir
+  /// ConnectiviteProvider) : _doGet signale lui-même la joignabilité.
+  static Future<void> sonder() async {
+    if (_modeDemo) return;
+    try {
+      await _doGet('/auth/me');
+    } catch (_) {}
+  }
+
   /// Un patient (réel ou démo) est connecté — sinon inutile d'envoyer.
   static bool get sessionActive => _patientId != null;
 
@@ -68,6 +132,7 @@ class ApiService {
       _chargementQueue = Future.value();
       return _chargementQueue!;
     }
+    unawaited(_chargerSeuils(patientId).then((_) => actualiserSeuils()));
     return _chargementQueue = _chargerQueue(patientId);
   }
 
@@ -105,6 +170,7 @@ class ApiService {
     required Map<String, dynamic> mesures,
     required String horodatage,
     required String mesureId,
+    String? alerteLocale,
   }) async {
     if (_patientId == null) return false;
     await _chargementQueue;
@@ -113,6 +179,7 @@ class ApiService {
       'mesures'  : mesures,
       'timestamp': horodatage,
       'mesure_id': mesureId,
+      if (alerteLocale != null) 'alerte_locale': alerteLocale,
     });
     await _sauvegarderQueue();
     onQueueChange?.call(_queue.length);
@@ -142,6 +209,7 @@ class ApiService {
             'deferred'       : true,
             // Anciennes entrées de file : pas d'identifiant, le serveur les accepte.
             if (item['mesure_id'] != null) 'mesure_id': item['mesure_id'],
+            if (item['alerte_locale'] != null) 'alerte_locale': item['alerte_locale'],
           });
         } catch (e) {
           debugPrint('[API] Vidage file interrompu: $e');
@@ -209,14 +277,22 @@ class ApiService {
   }
 
   // ── Helpers réseau avec signalement de connectivité ───
+  // Sans délai, une requête vers un serveur qui ne répond plus peut rester
+  // suspendue indéfiniment. Au-delà de 10 s, on lève une SocketException, que
+  // le reste du code traite déjà comme une coupure : bandeau hors ligne,
+  // mesure gardée en file, renvoi automatique au retour du serveur.
+  static const _delaiReseau = Duration(seconds: 10);
+  static Never _delaiDepasse() =>
+      throw const SocketException('Délai de réponse du serveur dépassé');
+
   static Future<http.Response> _doGet(String path) async {
     try {
       final client   = await _client();
       final response = await client.get(
         Uri.parse('$_baseUrl$path'),
         headers: await _headers(),
-      );
-      onConnectivite?.call(true);
+      ).timeout(_delaiReseau, onTimeout: _delaiDepasse);
+      onConnectivite?.call(_serveurRepond(response.statusCode));
       return response;
     } on IOException {
       onConnectivite?.call(false);
@@ -234,8 +310,8 @@ class ApiService {
         Uri.parse('$_baseUrl$path'),
         headers: await _headers(),
         body: jsonEncode(body),
-      );
-      onConnectivite?.call(true);
+      ).timeout(_delaiReseau, onTimeout: _delaiDepasse);
+      onConnectivite?.call(_serveurRepond(response.statusCode));
       return response;
     } on IOException {
       onConnectivite?.call(false);
@@ -253,8 +329,8 @@ class ApiService {
         Uri.parse('$_baseUrl$path'),
         headers: await _headers(),
         body: jsonEncode(body),
-      );
-      onConnectivite?.call(true);
+      ).timeout(_delaiReseau, onTimeout: _delaiDepasse);
+      onConnectivite?.call(_serveurRepond(response.statusCode));
       return response;
     } on IOException {
       onConnectivite?.call(false);
@@ -349,6 +425,8 @@ class ApiService {
     // reconnaît alors un renvoi après une réponse perdue.
     final horodatage = DateTime.now().toUtc().toIso8601String();
     final mesureId = _nouvelIdMesure();
+    // Avant l'envoi : le patient est prévenu même si le réseau est coupé.
+    final alerteLocale = await _prevenirSurPlace(capteur, mesures);
     try {
       final response = await _doPost('/mesures', {
         'capteur'        : capteur,
@@ -356,19 +434,32 @@ class ApiService {
         'mesures'        : mesures,
         'deferred'       : deferred,
         'mesure_id'      : mesureId,
+        if (alerteLocale != null) 'alerte_locale': alerteLocale,
       });
       _verifierStatut(response);
       if (response.statusCode == 201) {
         // Le serveur répond de nouveau : on en profite pour vider la file.
         if (_queue.isNotEmpty) unawaited(viderQueue());
-        return jsonDecode(response.body) as Map<String, dynamic>;
+        final recu = jsonDecode(response.body) as Map<String, dynamic>;
+        if (recu['alerte'] != null) onAlerteEnregistree?.call();
+        return recu;
+      }
+      // Serveur joignable mais indisponible (par exemple l'API arrêtée derrière
+      // Nginx, qui répond 502) : même traitement qu'une coupure réseau, la
+      // mesure est gardée et repartira avec le même identifiant. Mêmes codes
+      // que ceux que viderQueue() tient pour temporaires.
+      final code = response.statusCode;
+      if (code == 408 || code == 429 || code >= 500) {
+        if (await _ajouterQueue(capteur: capteur, mesures: mesures, horodatage: horodatage, mesureId: mesureId, alerteLocale: alerteLocale)) {
+          return {'differe': true};
+        }
       }
       throw ApiException(
-        statusCode: response.statusCode,
+        statusCode: code,
         message   : _parseError(response.body),
       );
     } on IOException {
-      if (await _ajouterQueue(capteur: capteur, mesures: mesures, horodatage: horodatage, mesureId: mesureId)) {
+      if (await _ajouterQueue(capteur: capteur, mesures: mesures, horodatage: horodatage, mesureId: mesureId, alerteLocale: alerteLocale)) {
         return {'differe': true};
       }
       rethrow;

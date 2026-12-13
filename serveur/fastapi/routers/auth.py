@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 import asyncpg
-import os
 from datetime import datetime, timezone, timedelta
 
 from database import get_db, get_redis
@@ -50,11 +49,11 @@ async def register_patient(
     await db.execute(
         """INSERT INTO patients
            (patient_id, email, password_hash, nom, prenom,
-            date_naissance, departement, telephone)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)""",
+            date_naissance, departement, telephone, commune)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)""",
         patient_id, data.email, password_hash,
         data.nom, data.prenom, data.date_naissance,
-        data.departement, data.telephone
+        data.departement, data.telephone, data.commune
     )
 
     return {
@@ -187,7 +186,7 @@ async def enroller_dispositif(
         "certificate_pem" : cert_data["certificate_pem"],
         "private_key_pem" : cert_data["private_key_pem"],
         "expires_at"      : cert_data["expires_at"],
-        "mqtt_host"       : os.getenv("SERVER_IP", "localhost"),
+        "mqtt_host"       : "192.168.0.10",
         "mqtt_port"       : 8883,
     }
 
@@ -226,10 +225,21 @@ async def mon_profil(
     user : dict = Depends(get_utilisateur_courant),
     db   : asyncpg.Connection = Depends(get_db)
 ):
-    """Retourne le profil du patient connecté."""
+    """Retourne le profil de la personne connectée : patient ou professionnel."""
     patient_id = user.get("patient_id")
     if not patient_id:
-        raise HTTPException(status_code=400, detail="Pas un patient")
+        pro = await db.fetchrow(
+            """SELECT id, email, nom, prenom, role, departement, date_creation, derniere_connexion
+               FROM utilisateurs WHERE id = $1""",
+            int(user["user_id"])
+        )
+        if not pro:
+            raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+        d = dict(pro)
+        d["patients_suivis"] = await db.fetchval(
+            "SELECT count(*) FROM patients WHERE actif AND ($1::text IS NULL OR departement = $1)",
+            None if d["role"] == "admin" else d["departement"])
+        return d
 
     row = await db.fetchrow(
         """SELECT patient_id, email, nom, prenom, departement,

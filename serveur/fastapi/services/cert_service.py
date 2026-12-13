@@ -46,13 +46,19 @@ def generer_certificat_dispositif(device_id: str, patient_id: str) -> dict:
     maintenant  = datetime.now(timezone.utc)
     expiration  = maintenant + timedelta(days=settings.CERT_VALIDITY_DAYS)
 
-    cn = f"device-{device_id}"
+    # Le CN porte l'identifiant du patient : Mosquitto s'en sert comme nom
+    # d'utilisateur (use_identity_as_username) et la liste d'accès ne laisse
+    # le pont publier que sous stopmnt/<département>/<son patient>/...
+    # L'identité propre du dispositif reste dans l'OU et dans le registre
+    # (device_id, empreinte du certificat).
+    cn = patient_id
 
     certificat = (
         x509.CertificateBuilder()
         .subject_name(x509.Name([
             x509.NameAttribute(NameOID.COUNTRY_NAME, "BJ"),
             x509.NameAttribute(NameOID.ORGANIZATION_NAME, "STOPMNT"),
+            x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, f"device-{device_id}"),
             x509.NameAttribute(NameOID.COMMON_NAME, cn),
         ]))
         .issuer_name(ca_cert.subject)

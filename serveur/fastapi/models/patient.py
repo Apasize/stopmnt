@@ -10,6 +10,10 @@ from typing import Optional
 from datetime import date
 
 
+COMMUNES_ATLANTIQUE = {"abomey_calavi", "allada", "kpomasse", "ouidah",
+                       "so_ava", "toffo", "tori_bossito", "ze"}
+
+
 class PatientRegister(BaseModel):
     """Données reçues lors de l'inscription d'un patient."""
     email           : EmailStr
@@ -19,12 +23,22 @@ class PatientRegister(BaseModel):
     date_naissance  : Optional[date] = None
     departement     : str
     telephone       : Optional[str] = None
+    commune         : Optional[str] = None
 
     @field_validator("password")
     @classmethod
     def password_fort(cls, v):
         if len(v) < 8:
             raise ValueError("Le mot de passe doit faire au moins 8 caractères")
+        return v
+
+    @field_validator("commune")
+    @classmethod
+    def commune_valide(cls, v):
+        if v is None or v == "":
+            return None
+        if v not in COMMUNES_ATLANTIQUE:
+            raise ValueError("Commune inconnue")
         return v
 
     @field_validator("departement")

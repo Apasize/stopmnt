@@ -1,0 +1,41 @@
+@import "tailwindcss";
+@import "@fontsource/fira-sans/400.css";
+@import "@fontsource/fira-sans/500.css";
+@import "@fontsource/fira-sans/600.css";
+@import "@fontsource/fira-sans/700.css";
+
+/* Identité commune aux diapositives, à la plateforme, à la vue en direct et à la
+   console : fond clair, bleu IFRI, orange STOP-MNT. Orange = LoRaWAN, bleu = 4G. */
+@theme {
+  --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-fond: #f9f8f5;
+  --color-encre: #232830;
+  --color-doux: #6a717d;
+  --color-ligne: #eae7df;
+  --color-bleu: #0033a0;
+  --color-bleu-vif: #2a62c9;
+  --color-bleu-pale: #f0f3fa;
+  --color-orange: #d66822;
+  --color-orange-pale: #fcefe4;
+  --color-ok: #1d7a50;
+  --color-ok-pale: #e5f3ec;
+  --color-veille: #8f5b00;
+  --color-veille-pale: #fdf1d8;
+  --color-grave: #b3161b;
+  --color-grave-pale: #fdeaea;
+}
+
+html { font-size: 15px; }
+body { background: var(--color-fond); color: var(--color-encre); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #9db9ee; outline-offset: 2px; }
+::selection { background: #cfdcf7; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #d3cfc4; border-radius: 9px; }
+
+@keyframes monter { from { opacity: 0; transform: translateY(5px) } to { opacity: 1; transform: none } }
+@keyframes entrer { from { opacity: 0; transform: translateX(24px) } to { opacity: 1; transform: none } }
+@keyframes eclairer { 0% { background: #f6f4ec } 100% { background: transparent } }
+.page { animation: monter .3s ease-out both; }
+.entrer { animation: entrer .3s ease-out both; }
+.eclairer { animation: eclairer 2.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .page, .entrer, .eclairer { animation: none; } }

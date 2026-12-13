@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STOP-MNT, dimensionnement</title><meta name="theme-color" content="#f9f8f5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%230033a0%27/%3E%3Cpath d=%27M10 34h11l5-12 8 22 6-16 3 6h11%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%275%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0033a0"/><path d="M10 34h11l5-12 8 22 6-16 3 6h11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Dimensionnement</b>
+ <div class="d"><button class="lien" id="raz">Réinitialiser</button><button class="lien" id="scenarios">Scénarios</button></div></header>
+<nav id="etapes" aria-label="Étapes"><ol></ol></nav>
+<main id="page"></main>
+<footer id="bas"><div class="r" aria-live="polite"></div><div class="n"><button class="bt" id="retour">Retour</button><button class="bt p" id="suite">Suivant</button></div></footer>
+<dialog id="boite"></dialog><input type="file" id="fichier" accept=".csv,text/csv" class="cache">
+<div id="reserve" class="cache"><div id="carte"><canvas aria-label="Carte du réseau"></canvas><div id="leg"><span><i style="background:var(--lora)"></i>LoRaWAN</span><span><i style="background:var(--g4)"></i>4G</span><span><b style="color:#7a3208;font-size:10px;margin-right:5px">▲</b>passerelle</span></div><div id="bulle" class="cache"></div></div></div>
+<script src="app.js"></script></body></html>

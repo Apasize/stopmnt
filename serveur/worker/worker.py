@@ -64,6 +64,8 @@ influx_client = None
 influx_write  = None
 redis_client  = None
 pg_pool       = None
+boucle        = None   # boucle asyncio principale, pour interroger PostgreSQL depuis le fil MQTT
+_registre     = {}     # cache patient -> (autorisé, département, instant)
 
 
 # ── Initialisation ────────────────────────────────────
@@ -114,6 +116,35 @@ async def init_connexions():
 
 # ── Traitement des messages MQTT ──────────────────────
 
+REGISTRE_TTL_S = 10
+
+
+async def _lire_registre(pid: str):
+    async with pg_pool.acquire() as conn:
+        return await conn.fetchrow(
+            """SELECT p.departement,
+                      EXISTS (SELECT 1 FROM device_registry d
+                              WHERE d.patient_id = p.patient_id AND d.actif) AS actif
+               FROM patients p WHERE p.patient_id = $1 AND p.actif""", pid)
+
+
+def patient_autorise(pid: str):
+    """
+    Le courtier vérifie le certificat (signé par notre autorité, CN = patient)
+    mais ne connaît pas les révocations. On consulte donc le registre : un
+    patient sans dispositif actif (pont révoqué) voit ses messages rejetés.
+    Renvoie (autorisé, département enregistré). Cache de 10 s.
+    """
+    t = time.time()
+    c = _registre.get(pid)
+    if c and t - c[2] < REGISTRE_TTL_S:
+        return c[0], c[1]
+    ligne = asyncio.run_coroutine_threadsafe(_lire_registre(pid), boucle).result(timeout=5)
+    res = (bool(ligne and ligne["actif"]), ligne["departement"] if ligne else None)
+    _registre[pid] = (res[0], res[1], t)
+    return res
+
+
 def traiter_message_mqtt(topic: str, payload: dict):
     """
     Route un message MQTT vers le bon handler selon le topic.
@@ -128,6 +159,14 @@ def traiter_message_mqtt(topic: str, payload: dict):
     pid     = parts[2]
     type_   = parts[3]
     capteur = parts[4]
+
+    autorise, dept_registre = patient_autorise(pid)
+    if not autorise:
+        log.warning(f"Message rejeté : aucun dispositif actif pour {pid} (pont révoqué ou inconnu) — {topic}")
+        return
+    if dept_registre and dept != dept_registre:
+        log.warning(f"Département du sujet ({dept}) corrigé par le registre ({dept_registre}) pour {pid}")
+        dept = dept_registre
 
     if type_ == "continu":
         ecrire_influxdb(dept, pid, capteur, payload)
@@ -282,21 +321,23 @@ async def envoyer_fcm(alerte: dict, pool: asyncpg.Pool) -> None:
             return
 
         niveau  = alerte.get("niveau", "normal")
-        message = alerte.get("message", "Nouvelle alerte")
+        prise   = alerte.get("type") == "prise_en_charge"   # un soignant a vu l'alerte
+        seuils  = alerte.get("type") == "seuils"            # l'application relit ses seuils en HTTPS
 
+        # Ce texte passe par Google, qui peut le lire : aucune valeur médicale, aucun identifiant de patient.
+        # L'application lit ensuite l'alerte sur le serveur, en HTTPS.
         notif = messaging.Message(
             notification=messaging.Notification(
-                title="Alerte critique STOP-MNT" if niveau == "critique" else "Alerte STOP-MNT",
-                body=message,
+                title="STOP-MNT",
+                body="Un médecin a vu votre alerte." if prise else "Votre médecin a ajusté votre suivi." if seuils
+                     else "Nouvelle alerte, ouvrez l'application.",
             ),
             data={
-                "type"       : "alerte",
-                "niveau"     : niveau,
-                "patient_id" : patient_id,
+                "type"       : alerte.get("type", "alerte"),
                 "alerte_id"  : str(alerte.get("id", "")),
             },
             android=messaging.AndroidConfig(
-                priority="high" if niveau == "critique" else "normal",
+                priority="high" if prise or seuils or niveau == "critique" else "normal",
                 notification=messaging.AndroidNotification(
                     channel_id="stopmnt_alertes",
                     priority="max" if niveau == "critique" else "default",
@@ -337,6 +378,16 @@ async def traiter_queue_alertes():
                 _, data = item
                 alerte = json.loads(data)
 
+                if alerte.get("type") == "seuils":
+                    log.info(f"Seuils réglés : patient {alerte['patient_id']}, téléphone à mettre à jour")
+                    await envoyer_fcm(alerte, pg_pool)
+                    continue
+
+                if alerte.get("type") == "prise_en_charge":
+                    log.info(f"Prise en charge : patient {alerte['patient_id']} prévenu")
+                    await envoyer_fcm(alerte, pg_pool)
+                    continue
+
                 log.warning(
                     f"ALERTE {alerte['niveau'].upper()} — "
                     f"Patient {alerte['patient_id']} — "
@@ -367,6 +418,8 @@ async def main():
 
     # Initialiser les connexions
     await init_connexions()
+    global boucle
+    boucle = asyncio.get_running_loop()
 
     # Créer et connecter le client MQTT
     mqtt_client = creer_client_mqtt()

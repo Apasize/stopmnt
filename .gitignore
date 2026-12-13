@@ -11,3 +11,9 @@ __pycache__/
 simulation/resultats/production/
 simulation/donnees/worldpop/
 simulation/donnees/worldcover/
+
+serveur/**/data/
+serveur/demo/.demo/
+serveur/lorawan/passerelle.json
+serveur/lorawan/etat.json
+serveur/web-source/node_modules/

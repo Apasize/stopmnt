@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STOP-MNT, télécommande de la démonstration</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%230033a0%27/%3E%3Cpath d=%27M10 34h11l5-12 8 22 6-16 3 6h11%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%275%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Fira;src:url(polices/fira-400.woff2);font-weight:400}@font-face{font-family:Fira;src:url(polices/fira-500.woff2);font-weight:500}@font-face{font-family:Fira;src:url(polices/fira-600.woff2);font-weight:600}
+:root{--fond:#f9f8f5;--encre:#232830;--doux:#6a717d;--ligne:#eae7df;--bleu:#0033a0;--pale:#e9effb;--ok:#1d7a50;--grave:#b3161b}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--encre);font:400 15px/1.5 Fira,system-ui,sans-serif}button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #9db9ee;outline-offset:2px}
+.large{max-width:1020px;margin:0 auto;padding-left:28px;padding-right:28px}header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:16px;padding-bottom:12px}header svg{width:30px;height:30px}header b{display:block;font-size:16px;font-weight:600;line-height:1.15}header small{font-size:13px;color:var(--doux)}header nav{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}header a{color:var(--doux);text-decoration:none;font-size:14px}
+main{display:grid;grid-template-columns:1fr 330px;gap:18px;align-items:start;padding-bottom:40px}.carte{background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:17px 20px}.carte h2{font-size:15px;font-weight:600;margin:0 0 4px}.sous{margin:0 0 12px;color:var(--doux);font-size:14px}.pile{display:grid;gap:16px}
+#pret{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 18px;font-size:14px}#pret li{display:flex;align-items:center;gap:8px;padding:5px 0;border:0;grid-template-columns:none}#pret i{width:7px;height:7px;border-radius:50%;border:0;background:var(--ok);flex-shrink:0;display:block}#pret .ko i{background:var(--grave)}#pret .abs i{background:#c9c4b6}#pret .abs{color:var(--doux)}#pret span{margin-left:auto;color:var(--doux);font-size:13px}#pret .ko span{color:var(--grave)}ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--ligne)}li:first-child{border-top:0}li>i{font-style:normal;width:26px;height:26px;border-radius:50%;border:1px solid var(--ligne);color:var(--doux);font-size:13px;display:grid;place-items:center;font-weight:600}li.fait>i{color:var(--ok)}li b{font-weight:600;font-size:15px}li p{margin:1px 0 0;color:var(--doux);font-size:14px;line-height:1.4}
+.bt{background:var(--bleu);color:#fff;border:0;border-radius:8px;padding:6px 14px;font-weight:500;font-size:14px}.bt:hover{background:#002a85}.bt:disabled{opacity:.45;cursor:wait}.bt.s{background:#fff;color:var(--encre);border:1px solid #d6d1c4}.bt.s:hover{border-color:var(--bleu);color:var(--bleu)}
+.ligne{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:12px}.ligne label{display:grid;gap:4px;font-size:13px;color:var(--doux)}input{width:96px;border:1px solid #cfcabd;border-radius:10px;padding:8px 10px;background:#fff;color:var(--encre)}
+pre{font:12.5px/1.55 ui-monospace,Menlo,monospace;background:var(--fond);border-radius:13px;padding:13px 15px;margin:10px 0 0;white-space:pre-wrap;max-height:300px;overflow:auto;overflow-wrap:anywhere}.voies{display:flex;justify-content:space-between;gap:16px;align-items:start}.choix{display:flex;border:1px solid var(--ligne);border-radius:9px;padding:2px}.choix button{border:0;background:none;border-radius:7px;padding:5px 12px;font-size:14px;color:var(--doux)}.choix button[aria-pressed=true]{background:#f1efe8;color:var(--encre);font-weight:500}pre:empty{display:none}details summary{cursor:pointer;color:var(--bleu);font-weight:500}
+@media (max-width:900px){main{grid-template-columns:1fr}.large{padding-left:14px;padding-right:14px}header nav{margin-left:0}li{grid-template-columns:36px 1fr}li .bt{grid-column:2;justify-self:start}}
+</style></head><body>
+<header class="large"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0033a0"/><path d="M10 34h11l5-12 8 22 6-16 3 6h11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <div><b>Télécommande</b></div>
+ <nav><a href="https://vitrine.example.org/" target="_blank">Vue en direct</a><a href="https://127.0.0.1/" target="_blank">Plateforme du soignant</a><a href="http://127.0.0.1:8095" target="_blank">Console</a><a href="http://localhost:3001" target="_blank">Grafana</a></nav></header>
+<main class="large">
+ <div class="carte"><div class="voies"><div><h2 id="qui"></h2><p class="sous" id="dit_voie"></p></div><div class="choix" role="group" aria-label="Voie d'envoi"><button data-v="smartphone">Smartphone</button><button data-v="internet">Pont 4G</button><button data-v="lorawan">Pont LoRaWAN</button></div></div>
+  <ol>
+   <li><i>1</i><div><b>Tension normale, 128/82</b></div><button class="bt s" data-a="normal">Envoyer</button></li>
+   <li><i>2</i><div><b>Tension critique, 192/121</b></div><button class="bt" data-a="critique">Envoyer</button></li>
+   <li><i>3</i><div><b>Journée avec coupure</b></div><button class="bt s" data-a="journee" data-p='{"n":10,"perte":0.2,"coupure":"6-8"}'>Envoyer</button></li>
+   <li><i>4</i><div><b>Récapitulatif du soir</b></div><button class="bt s" data-a="recap">Envoyer</button></li>
+   <li><i>5</i><div><b>Flux continu, 20 s</b></div><button class="bt s" data-a="continu" data-p='{"duree":20}'>Envoyer</button></li>
+  </ol></div>
+ <div class="pile">
+  <div class="carte"><h2>État</h2><ul id="pret"></ul></div>
+  <div class="carte"><h2>Réponse</h2><pre id="sortie" aria-live="polite"></pre></div>
+  <div class="carte"><h2>Autre valeur</h2>
+   <div class="ligne"><label>Systolique<input id="sys" type="number" value="165"></label><label>Diastolique<input id="dia" type="number" value="98"></label><label>Pouls<input id="fc" type="number" value="88"></label><button class="bt s" id="env_tension">Envoyer</button></div>
+   <div class="ligne"><label>Glycémie, g/L<input id="glyc" type="number" step="0.01" value="2.3"></label><button class="bt s" id="env_glyc">Envoyer</button></div></div>
+  <div class="carte"><h2>16 patients simultanés</h2><p class="sous" id="f_etat">À l'arrêt</p>
+   <div class="ligne"><label>Durée, en s<input id="f_duree" type="number" value="180"></label><label>Part critique<input id="f_alerte" type="number" step="0.01" value="0.02"></label></div><div class="ligne"><button class="bt s" id="f_go">Démarrer</button><button class="bt s" id="f_stop">Arrêter</button></div>
+   <details style="margin-top:14px"><summary>Journal</summary><pre id="f_journal">Vide</pre></details></div>
+ </div>
+</main>
+<script>
+const $ = s => document.querySelector(s), envois = () => document.querySelectorAll('button[data-a],#env_tension,#env_glyc')
+const post = (u, d) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d || {}) }).then(r => r.json())
+async function action(nom, p, li) {
+  envois().forEach(b => b.disabled = true); $('#sortie').textContent = voie === 'lorawan' ? 'Émission radio en cours' : 'Envoi en cours'; p = { ...p, voie }
+  try { const r = await post('/action/' + nom, p), ko = r.erreur || r.code; $('#sortie').textContent = r.erreur ? 'Échec : ' + r.erreur : r.sortie; if (li && !ko) { li.classList.add('fait'); li.querySelector('i').textContent = '✓' } } catch (e) { $('#sortie').textContent = 'Échec : ' + e }
+  envois().forEach(b => b.disabled = false); choisir(voie)
+}
+let voie = 'smartphone', radio = null
+function choisir(v) {
+  voie = v; document.querySelectorAll('.choix button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); const tel = v === 'smartphone'; $('#qui').textContent = tel ? 'Bernadette, smartphone' : 'Célestin, pont'; for (const a of ['journee', 'recap']) document.querySelector(`[data-a=${a}]`).disabled = tel; document.querySelector('[data-a=continu]').disabled = v !== 'internet'
+  $('#dit_voie').textContent = v !== 'lorawan' || radio?.pret ? '' : !radio?.cle ? 'Clé LA66 non branchée' : 'Passerelle introuvable'
+}
+document.querySelectorAll('.choix button').forEach(b => b.onclick = () => choisir(b.dataset.v))
+document.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => action(b.dataset.a, JSON.parse(b.dataset.p || '{}'), b.closest('li')))
+$('#env_tension').onclick = () => action('tension', { sys: $('#sys').value, dia: $('#dia').value, fc: $('#fc').value })
+$('#env_glyc').onclick = () => action('glycemie', { glycemie: $('#glyc').value })
+$('#f_go').onclick = async () => { const r = await post('/flotte/demarrer', { duree: +$('#f_duree').value, alerte: +$('#f_alerte').value, rapide: true }); if (r.erreur) $('#f_etat').textContent = r.erreur }
+$('#f_stop').onclick = () => post('/flotte/arreter')
+async function suivre() { try { const f = await fetch('/flotte').then(r => r.json()); $('#f_etat').textContent = f.en_cours ? `En marche, ${Math.round(Date.now() / 1000 - f.debut)} s sur ${f.duree}` : "À l'arrêt"; if (f.journal.length) { const j = $('#f_journal'); j.textContent = f.journal.join('\n'); j.scrollTop = j.scrollHeight } } catch {} }
+const NOMS = { fastapi: 'API', nginx: 'Nginx', postgres: 'PostgreSQL', influxdb: 'InfluxDB', mosquitto: 'Mosquitto', redis: 'Redis', worker: 'Worker', grafana: 'Grafana', backup: 'Sauvegarde' }
+async function etat() {
+  let l
+  try {
+    const e = await fetch('/etat').then(r => r.json()); radio = e.lorawan; choisir(voie)
+    l = e.services.map(s => [s.ok ? 'ok' : 'ko', NOMS[s.nom] ?? s.nom, s.ok ? '' : 'arrêté'])
+    if (!e.services.length) l = [['ko', 'Docker', 'arrêté']]
+    l.push([e.lorawan.pret ? 'ok' : 'abs', 'Radio LoRaWAN', e.lorawan.pret ? '' : !e.lorawan.cle ? 'clé absente' : 'passerelle absente'], [e.telephone.en_ligne ? 'ok' : 'abs', 'Téléphone', e.telephone.en_ligne ? `${e.telephone.ms} ms` : 'hors ligne'])
+  } catch { l = [['ko', 'Télécommande', 'arrêtée']] }
+  $('#pret').innerHTML = l.map(([c, n, d]) => `<li class="${c}"><i></i>${n}<span>${d}</span></li>`).join('')
+}
+choisir('internet'); etat(); suivre(); setInterval(suivre, 1500); setInterval(etat, 4000)
+</script></body></html>

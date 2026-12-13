@@ -8,7 +8,7 @@ from slowapi.errors import RateLimitExceeded
 
 from config import settings
 from database import get_pg_pool, close_pg_pool, close_redis
-from routers import auth, mesures, alertes, admin, influx, profil_medical
+from routers import auth, mesures, alertes, admin, influx, lorawan, profil_medical, supervision
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -33,7 +33,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o for o in os.getenv("CORS_ORIGINS", "https://localhost").split(",") if o],
+    allow_origins=[o for o in os.getenv("CORS_ORIGINS", "https://192.168.0.10,https://127.0.0.1").split(",") if o],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -49,6 +49,8 @@ app.include_router(alertes.router,  prefix="/api/v1/alertes",  tags=["Alertes"])
 app.include_router(admin.router,    prefix="/api/v1/admin",    tags=["Admin"])
 app.include_router(influx.router,   prefix="/api/v1/influx",   tags=["InfluxDB"])
 app.include_router(profil_medical.router, prefix="/api/v1/profil-medical", tags=["Profil médical"])
+app.include_router(lorawan.router, prefix="/api/v1/lorawan", tags=["LoRaWAN"])
+app.include_router(supervision.router, prefix="/api/v1/supervision", tags=["Supervision"])
 
 @app.get("/health")
 async def health_check():

@@ -5,6 +5,7 @@ import '../../core/providers/alertes_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/models/alerte.dart';
 import '../../core/widgets/skeleton.dart';
+import '../../core/services/textes.dart';
 
 enum _PeriodeAlerte { tout, aujourdhui, semaine, mois, date }
 
@@ -305,7 +306,7 @@ class _AlertesScreenState extends State<AlertesScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        alerte.message,
+                        Textes.message(alerte.message),
                         style: TextStyle(
                           fontSize  : 15,
                           fontWeight: FontWeight.w500,
@@ -332,7 +333,7 @@ class _AlertesScreenState extends State<AlertesScreen> {
                 children: [
                   _DetailLigne(
                     label     : 'Capteur',
-                    valeur    : alerte.capteur,
+                    valeur    : Textes.capteur(alerte.capteur),
                     textColor : textColor,
                     mutedColor: mutedColor,
                   ),
@@ -346,10 +347,19 @@ class _AlertesScreenState extends State<AlertesScreen> {
                   Divider(color: borderColor, height: 20, thickness: 0.5),
                   _DetailLigne(
                     label     : 'Niveau',
-                    valeur    : alerte.niveau,
+                    valeur    : alerte.estCritique ? 'Critique' : 'À surveiller',
                     textColor : textColor,
                     mutedColor: mutedColor,
                     couleurValeur: color,
+                  ),
+                  Divider(color: borderColor, height: 20, thickness: 0.5),
+                  _DetailLigne(
+                    label     : 'Suivi',
+                    valeur    : alerte.vueLe == null
+                        ? 'En attente d\'un médecin'
+                        : 'Vue par un médecin, ${_formaterDateComplete(alerte.vueLe!)}',
+                    textColor : textColor,
+                    mutedColor: mutedColor,
                   ),
                 ],
               ),
@@ -402,39 +412,7 @@ class _AlertesScreenState extends State<AlertesScreen> {
         '${local.minute.toString().padLeft(2,'0')}';
   }
 
-  String _descriptionAlerte(Alerte alerte) {
-    final msg = alerte.message.toLowerCase();
-    if (msg.contains('glycémie') || msg.contains('glycemie')) {
-      if (alerte.estCritique) {
-        return 'Votre glycémie est dangereusement élevée. '
-            'Contactez immédiatement votre médecin ou rendez-vous '
-            'aux urgences si vous ressentez des symptômes.';
-      }
-      return 'Votre glycémie est au-dessus des valeurs normales. '
-          'Évitez les sucres rapides et consultez votre médecin.';
-    }
-    if (msg.contains('tension') || msg.contains('hta')) {
-      if (alerte.estCritique) {
-        return 'Votre tension artérielle est à un niveau critique. '
-            'Reposez-vous immédiatement et contactez votre médecin '
-            'sans délai.';
-      }
-      return 'Votre tension artérielle est élevée. '
-          'Reposez-vous, évitez le sel et le stress. '
-          'Consultez votre médecin si cela persiste.';
-    }
-    if (msg.contains('fc') || msg.contains('cardiaque') || msg.contains('pouls')) {
-      return 'Votre fréquence cardiaque sort des valeurs normales. '
-          'Reposez-vous et consultez votre médecin si la situation persiste.';
-    }
-    if (msg.contains('spo2') || msg.contains('oxygène')) {
-      return 'Votre saturation en oxygène est basse. '
-          'Respirez profondément et contactez un médecin si '
-          'la valeur reste inférieure à 94%.';
-    }
-    return 'Une anomalie a été détectée sur vos données de santé. '
-        'Consultez votre médecin pour plus d\'informations.';
-  }
+  String _descriptionAlerte(Alerte alerte) => Textes.conseil(alerte.message, critique: alerte.estCritique);
 
   @override
   Widget build(BuildContext context) {
@@ -835,7 +813,7 @@ class _AlerteCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    alerte.message,
+                    Textes.message(alerte.message),
                     style: TextStyle(
                       fontSize  : 13,
                       fontWeight: FontWeight.w500,
@@ -844,7 +822,7 @@ class _AlerteCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Capteur : ${alerte.capteur}',
+                    Textes.capteur(alerte.capteur),
                     style: TextStyle(fontSize: 11, color: mutedColor),
                   ),
                 ],

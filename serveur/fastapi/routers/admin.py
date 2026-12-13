@@ -5,11 +5,16 @@ Endpoints d'administration — accès admin uniquement.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 import asyncpg
+import json
+from typing import Literal
 
-from database import get_db
+from config import settings
+from database import get_db, get_redis
+from models.seuils import SeuilsPatient
 from models.utilisateur import UtilisateurCreate
+from services.alerte_service import notifier, seuils_du_patient
 from services.auth_service import hacher_password
-from middleware.security import verifier_role
+from middleware.security import verifier_role, verifier_perimetre_patient
 
 router = APIRouter()
 
@@ -57,11 +62,19 @@ async def lister_patients(
     user        : dict = Depends(verifier_role("admin", "medecin")),
     db          : asyncpg.Connection = Depends(get_db)
 ):
-    """Liste les patients — filtrables par département."""
+    """
+    Liste les patients — filtrables par département.
+    Un médecin ne reçoit que les patients de son département ; l'admin voit tout.
+    """
+    if user["role"] != "admin":
+        sien = user.get("departement")
+        if not sien or (departement and departement != sien):
+            raise HTTPException(status_code=403, detail="Patients hors de votre département")
+        departement = sien
     if departement:
         rows = await db.fetch(
             """SELECT patient_id, email, nom, prenom, departement,
-                      date_inscription, actif
+                      commune, date_inscription, actif
                FROM patients WHERE departement = $1
                ORDER BY date_inscription DESC LIMIT $2""",
             departement, min(limite, 500)
@@ -69,7 +82,7 @@ async def lister_patients(
     else:
         rows = await db.fetch(
             """SELECT patient_id, email, nom, prenom, departement,
-                      date_inscription, actif
+                      commune, date_inscription, actif
                FROM patients
                ORDER BY date_inscription DESC LIMIT $1""",
             min(limite, 500)
@@ -111,19 +124,53 @@ async def rapport_departement(
     }
 
 
+@router.get("/users")
+async def lister_utilisateurs(
+    user : dict = Depends(verifier_role("admin")),
+    db   : asyncpg.Connection = Depends(get_db)
+):
+    """Comptes professionnels, sans leurs mots de passe."""
+    return [dict(r) for r in await db.fetch(
+        """SELECT id, email, nom, prenom, role, departement, actif, date_creation, derniere_connexion
+           FROM utilisateurs ORDER BY role, nom""")]
+
+
 @router.get("/devices")
 async def lister_devices(
     user : dict = Depends(verifier_role("admin")),
     db   : asyncpg.Connection = Depends(get_db)
 ):
-    """Liste tous les dispositifs enrôlés."""
+    """Tous les appareils des patients : ponts et téléphones à certificat, ponts LoRaWAN."""
     rows = await db.fetch(
-        """SELECT device_id, patient_id, cert_cn,
-                  date_enrolement, date_expiration, actif, dernier_acces
-           FROM device_registry
-           ORDER BY date_enrolement DESC"""
-    )
+        """SELECT d.device_id, 'certificat' AS genre, d.patient_id, p.prenom, p.nom, p.commune, d.cert_cn,
+                  d.date_enrolement, d.date_expiration, d.actif,
+                  GREATEST(d.dernier_acces, (SELECT max(timestamp_store) FROM mesures_discretes m WHERE m.patient_id = d.patient_id AND m.voie = 'internet')) AS dernier_acces, d.fcm_token IS NOT NULL AS telephone
+           FROM device_registry d JOIN patients p USING (patient_id)
+           UNION ALL
+           SELECT l.dev_eui, 'lorawan', l.patient_id, p.prenom, p.nom, p.commune, NULL,
+                  l.ajoute_le, NULL, l.actif,
+                  (SELECT max(timestamp_store) FROM mesures_discretes m WHERE m.patient_id = l.patient_id AND m.voie = 'lorawan'), FALSE
+           FROM ponts_lorawan l JOIN patients p USING (patient_id)
+           ORDER BY nom, prenom""")
     return [dict(r) for r in rows]
+
+
+@router.put("/devices/{genre}/{device_id}/actif")
+async def changer_etat_device(
+    genre     : Literal["certificat", "lorawan"],
+    device_id : str,
+    actif     : bool,
+    user      : dict = Depends(verifier_role("admin")),
+    db        : asyncpg.Connection = Depends(get_db)
+):
+    """Révoque un appareil volé ou perdu, ou le rétablit. Seul cet appareil est coupé."""
+    table, cle = ("device_registry", "device_id") if genre == "certificat" else ("ponts_lorawan", "dev_eui")
+    patient = await db.fetchval(f"UPDATE {table} SET actif = $1 WHERE {cle} = $2 RETURNING patient_id", actif, device_id)
+    if not patient:
+        raise HTTPException(status_code=404, detail="Appareil introuvable")
+    await db.execute("INSERT INTO audit_logs (utilisateur_id, patient_id, action, details) VALUES ($1, $2, $3, $4)",
+                     user["user_id"], patient, "device_restored" if actif else "device_revoked", json.dumps({"device_id": device_id, "genre": genre}))
+    return {"device_id": device_id, "actif": actif}
 
 
 @router.get("/patients/{patient_id}")
@@ -132,8 +179,9 @@ async def get_patient(
     user       : dict = Depends(verifier_role("admin", "medecin")),
     db         : asyncpg.Connection = Depends(get_db)
 ):
+    await verifier_perimetre_patient(db, user, patient_id)
     row = await db.fetchrow(
-        """SELECT patient_id, email, nom, prenom, departement,
+        """SELECT patient_id, email, nom, prenom, departement, telephone,
                   date_inscription, actif
            FROM patients WHERE patient_id = $1""",
         patient_id
@@ -142,3 +190,50 @@ async def get_patient(
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Patient introuvable")
     return dict(row)
+
+
+# ── Seuils d'un patient ───────────────────────────────
+async def _seuils(db, patient_id):
+    qui = await db.fetchrow(
+        """SELECT h.seuils, h.regle_le, u.prenom, u.nom, u.role FROM seuils_historique h LEFT JOIN utilisateurs u ON u.id = h.regle_par
+           WHERE h.patient_id = $1 ORDER BY h.regle_le DESC LIMIT 1""", patient_id)
+    noms = ("systolique", "diastolique", "glycemie")
+    s = await seuils_du_patient(db, patient_id)
+    return {"seuils": {k: s[k] for k in noms}, "defaut": {k: settings.SEUILS_DEFAUT[k] for k in noms},
+            "personnalises": any(s[k] != settings.SEUILS_DEFAUT[k] for k in noms),
+            "le": qui["regle_le"].isoformat() if qui else None,
+            "par": " ".join(x for x in ("Dr" if qui["role"] == "medecin" else None, qui["prenom"], qui["nom"]) if x) if qui else None}
+
+
+@router.get("/patients/{patient_id}/seuils")
+async def lire_seuils(
+    patient_id : str,
+    user       : dict = Depends(verifier_role("admin", "medecin")),
+    db         : asyncpg.Connection = Depends(get_db)
+):
+    await verifier_perimetre_patient(db, user, patient_id)
+    return await _seuils(db, patient_id)
+
+
+@router.put("/patients/{patient_id}/seuils")
+async def regler_seuils(
+    patient_id : str,
+    data       : SeuilsPatient,
+    user       : dict = Depends(verifier_role("medecin")),
+    db         : asyncpg.Connection = Depends(get_db),
+    redis             = Depends(get_redis)
+):
+    """
+    Le médecin règle les seuils de son patient. Le serveur les applique dès la mesure suivante ;
+    le téléphone est prévenu par Firebase et relit ses seuils en HTTPS.
+    """
+    await verifier_perimetre_patient(db, user, patient_id)
+    neufs = {k: v for k, v in data.model_dump().items() if v != settings.SEUILS_DEFAUT[k]}
+    async with db.transaction():
+        n = await db.execute("UPDATE patients SET seuils_custom = $1 WHERE patient_id = $2", json.dumps(neufs), patient_id)
+        if n == "UPDATE 0":
+            raise HTTPException(status_code=404, detail="Patient introuvable")
+        await db.execute("INSERT INTO seuils_historique (patient_id, seuils, regle_par) VALUES ($1, $2, $3)",
+                         patient_id, json.dumps(neufs), user["user_id"])
+    await notifier(redis, {"type": "seuils", "id": "", "patient_id": patient_id, "niveau": "seuils", "message": ""})
+    return await _seuils(db, patient_id)

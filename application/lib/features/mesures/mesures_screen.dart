@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/providers/connectivite_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
 import '../../core/models/mesure.dart';
 import '../../core/widgets/skeleton.dart';
+import '../../core/services/textes.dart';
 
 class MesuresScreen extends StatefulWidget {
   const MesuresScreen({super.key});
@@ -29,10 +31,25 @@ class _MesuresScreenState extends State<MesuresScreen>
     super.initState();
     _tabs = TabController(length: 3, vsync: this);
     _chargerHistorique();
+    _connectivite = context.read<ConnectiviteProvider>();
+    _enAttente = _connectivite.nbEnAttente;
+    _connectivite.addListener(_surConnectivite);
+  }
+
+  // Quand la file hors ligne se vide (mesures parties au retour du serveur),
+  // l'historique se recharge tout seul.
+  late final ConnectiviteProvider _connectivite;
+  int _enAttente = 0;
+
+  void _surConnectivite() {
+    final n = _connectivite.nbEnAttente;
+    if (_enAttente > 0 && n == 0) _chargerHistorique();
+    _enAttente = n;
   }
 
   @override
   void dispose() {
+    _connectivite.removeListener(_surConnectivite);
     _tabs.dispose();
     super.dispose();
   }
@@ -180,51 +197,54 @@ class _SaisieMesureState extends State<_SaisieMesure> {
     super.dispose();
   }
 
+  String? _niveau;   // niveau de l'alerte que la mesure vient de déclencher
+  Color get _couleurRetour => !_succes || _niveau == 'critique' ? AppColors.red : _niveau != null ? AppColors.amber : AppColors.green;
+
   Future<void> _envoyer() async {
-    setState(() { _loading = true; _message = null; });
+    setState(() { _loading = true; _message = null; _niveau = null; });
 
     try {
       Map<String, dynamic> mesures;
 
       if (_capteur == 'tensiometre') {
-        final sys  = double.tryParse(_sysCtrl.text.trim());
-        final dias = double.tryParse(_diasCtrl.text.trim());
+        final sys  = double.tryParse(_sysCtrl.text.trim().replaceAll(',', '.'));
+        final dias = double.tryParse(_diasCtrl.text.trim().replaceAll(',', '.'));
         if (sys == null || dias == null || sys <= dias) {
           setState(() { _message = 'Valeurs invalides'; _loading = false; });
           return;
         }
         mesures = {'systolique': sys, 'diastolique': dias};
       } else if (_capteur == 'glucometre') {
-        final glyc = double.tryParse(_glycCtrl.text.trim());
+        final glyc = double.tryParse(_glycCtrl.text.trim().replaceAll(',', '.'));
         if (glyc == null) {
           setState(() { _message = 'Valeur invalide'; _loading = false; });
           return;
         }
         mesures = {'glycemie': glyc};
       } else if (_capteur == 'oxymetre') {
-        final fc   = double.tryParse(_fcManCtrl.text.trim());
-        final spo2 = double.tryParse(_spo2Ctrl.text.trim());
+        final fc   = double.tryParse(_fcManCtrl.text.trim().replaceAll(',', '.'));
+        final spo2 = double.tryParse(_spo2Ctrl.text.trim().replaceAll(',', '.'));
         if (fc == null || spo2 == null) {
           setState(() { _message = 'Valeurs invalides'; _loading = false; });
           return;
         }
         mesures = {'fc': fc, 'spo2': spo2};
       } else if (_capteur == 'thermometre') {
-        final temp = double.tryParse(_tempCtrl.text.trim());
+        final temp = double.tryParse(_tempCtrl.text.trim().replaceAll(',', '.'));
         if (temp == null) {
           setState(() { _message = 'Valeur invalide'; _loading = false; });
           return;
         }
         mesures = {'temperature': temp};
       } else if (_capteur == 'pese_personne') {
-        final poids = double.tryParse(_poidsCtrl.text.trim());
+        final poids = double.tryParse(_poidsCtrl.text.trim().replaceAll(',', '.'));
         if (poids == null) {
           setState(() { _message = 'Valeur invalide'; _loading = false; });
           return;
         }
         mesures = {'poids': poids};
       } else {
-        final taille = double.tryParse(_tailleCtrl.text.trim());
+        final taille = double.tryParse(_tailleCtrl.text.trim().replaceAll(',', '.'));
         if (taille == null) {
           setState(() { _message = 'Valeur invalide'; _loading = false; });
           return;
@@ -244,10 +264,11 @@ class _SaisieMesureState extends State<_SaisieMesure> {
       setState(() {
         _succes  = true;
         _loading = false;
+        _niveau  = alerte?['niveau'] as String?;
         _message = differe
             ? 'Mesure enregistrée localement — sera envoyée à la reconnexion'
             : anomalie && alerte != null
-                ? 'Anomalie détectée : ${alerte['message']}'
+                ? '${Textes.message('${alerte['message']}')}. Votre médecin est prévenu.'
                 : 'Mesure enregistrée avec succès';
         _sysCtrl.clear();   _diasCtrl.clear();
         _glycCtrl.clear();  _fcManCtrl.clear();
@@ -466,21 +487,17 @@ class _SaisieMesureState extends State<_SaisieMesure> {
             Container(
               padding    : const EdgeInsets.all(12),
               decoration : BoxDecoration(
-                color        : _succes
-                    ? AppColors.green.withValues(alpha: 0.1)
-                    : AppColors.red.withValues(alpha: 0.1),
+                color        : _couleurRetour.withValues(alpha: 0.1),
                 borderRadius : BorderRadius.circular(12),
                 border       : Border.all(
-                  color : _succes
-                      ? AppColors.green.withValues(alpha: 0.3)
-                      : AppColors.red.withValues(alpha: 0.3),
+                  color : _couleurRetour.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
                 children: [
                   Icon(
-                    _succes ? Icons.check_circle_outline : Icons.error_outline,
-                    color : _succes ? AppColors.green : AppColors.red,
+                    _succes && _niveau == null ? Icons.check_circle_outline : Icons.error_outline,
+                    color : _couleurRetour,
                     size  : 16,
                   ),
                   const SizedBox(width: 8),
@@ -489,7 +506,7 @@ class _SaisieMesureState extends State<_SaisieMesure> {
                       _message!,
                       style: TextStyle(
                         fontSize : 12,
-                        color    : _succes ? AppColors.green : AppColors.red,
+                        color    : _couleurRetour,
                       ),
                     ),
                   ),
@@ -628,7 +645,7 @@ class _ChampNumerique extends StatelessWidget {
           keyboardType: TextInputType.numberWithOptions(decimal: decimal),
           inputFormatters: [
             FilteringTextInputFormatter.allow(
-              decimal ? RegExp(r'^\d*\.?\d*') : RegExp(r'^\d*'),
+              decimal ? RegExp(r'^\d{0,3}[.,]?\d{0,2}') : RegExp(r'^\d{0,3}'),
             ),
           ],
           decoration: InputDecoration(
@@ -772,6 +789,9 @@ class _HistoriqueState extends State<_Historique> {
     'thermometre'   => (const Color(0xFF7C3AED), Icons.device_thermostat_outlined,'Thermomètre'),
     'pese_personne' => (AppColors.green,         Icons.monitor_weight_outlined,   'Pèse-personne'),
     'taille'        => (const Color(0xFF0891B2), Icons.height,                    'Taille'),
+    'balance'       => (AppColors.green,         Icons.monitor_weight_outlined,   'Balance'),
+    'montre'        => (AppColors.blue,          Icons.watch_outlined,            'Montre'),
+    'activite'      => (AppColors.green,         Icons.directions_walk_rounded,   'Activité'),
     'simulateur'    => (const Color(0xFF6B7280), Icons.sensors_outlined,          'Simulateur'),
     _               => (AppColors.blue,          Icons.monitor_heart_outlined,    capteur),
   };
@@ -797,6 +817,8 @@ class _HistoriqueState extends State<_Historique> {
             ('tensiometre',   'Tension',   AppColors.red),
             ('glucometre',    'Glycémie',  AppColors.amber),
             ('oxymetre',      'SpO₂ / FC', AppColors.blue),
+            ('montre',        'Montre',    AppColors.blue),
+            ('activite',      'Activité',  AppColors.green),
             ('thermometre',   'Temp.',     Color(0xFF7C3AED)),
             ('pese_personne', 'Poids',     AppColors.green),
             ('taille',        'Taille',    Color(0xFF0891B2)),
@@ -1025,7 +1047,7 @@ class _HistoriqueState extends State<_Historique> {
                           child: TextButton(
                             onPressed: () => setState(() => _visible += _pageSize),
                             child: Text(
-                              'Voir plus · ${filtered.length - _visible} restantes',
+                              'Voir plus, ${filtered.length - _visible} restantes',
                               style: const TextStyle(fontSize: 13, color: AppColors.blue),
                             ),
                           ),
@@ -1077,7 +1099,7 @@ class _HistoriqueState extends State<_Historique> {
                                       color       : AppColors.red.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(99),
                                     ),
-                                    child: const Text('Anomalie', style: TextStyle(
+                                    child: Text(ApiService.niveauDe(m.capteur, m.mesures) == 'critique' ? 'Critique' : 'À surveiller', style: const TextStyle(
                                       fontSize: 9, color: AppColors.red,
                                       fontWeight: FontWeight.w500,
                                     )),

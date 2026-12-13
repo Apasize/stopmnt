@@ -10,6 +10,7 @@ import '../../core/providers/source_donnees_sante_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/models/alerte.dart';
 import '../../core/widgets/skeleton.dart';
+import '../../core/services/textes.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -134,7 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               crossAxisAlignment:
                               CrossAxisAlignment.start,
                               children: [
-                                Text(a.message,
+                                Text(Textes.message(a.message),
                                     style: TextStyle(
                                       fontSize  : 12,
                                       fontWeight: FontWeight.w500,
@@ -871,7 +872,7 @@ class _AlerteItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(alerte.message,
+                Text(Textes.message(alerte.message),
                     style: TextStyle(
                       fontSize: 12, fontWeight: FontWeight.w500,
                       color: textColor,
@@ -880,7 +881,7 @@ class _AlerteItem extends StatelessWidget {
                     overflow : TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text(
-                  '${alerte.capteur} · '
+                  '${Textes.capteur(alerte.capteur)}, '
                       '${alerte.timestamp.toLocal().toString().substring(11, 16)}',
                   style: TextStyle(fontSize: 10, color: mutedColor),
                 ),
@@ -895,7 +896,7 @@ class _AlerteItem extends StatelessWidget {
               color        : bgColor,
               borderRadius : BorderRadius.circular(99),
             ),
-            child: Text(alerte.niveau,
+            child: Text(Textes.niveau(alerte.niveau),
                 style: TextStyle(
                   fontSize: 9, fontWeight: FontWeight.w500,
                   color: iconColor,

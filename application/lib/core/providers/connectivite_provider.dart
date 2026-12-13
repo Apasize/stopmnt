@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
 
@@ -20,13 +21,28 @@ class ConnectiviteProvider extends ChangeNotifier {
     };
   }
 
+  // Pendant une coupure, on interroge le serveur toutes les 10 s : la file
+  // repart dès son retour, sans attendre une action du patient.
+  static const _periodeSondage = Duration(seconds: 10);
+  Timer? _sondage;
+
   void mettreAJour(bool joignable) {
     if (_joignable == joignable) return;
     _joignable = joignable;
     notifyListeners();
     if (joignable) {
+      _sondage?.cancel();
+      _sondage = null;
       ApiService.viderQueue();
       onReconnexion?.call();
+    } else {
+      _sondage ??= Timer.periodic(_periodeSondage, (_) => ApiService.sonder());
     }
+  }
+
+  @override
+  void dispose() {
+    _sondage?.cancel();
+    super.dispose();
   }
 }

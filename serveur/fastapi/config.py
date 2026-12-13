@@ -37,6 +37,10 @@ class Settings:
     REDIS_PORT      = int(os.getenv("REDIS_PORT", "6379"))
     REDIS_PASSWORD  = os.getenv("REDIS_PASSWORD", "")
 
+    # ── LoRaWAN ───────────────────────────────────────
+    # Clé partagée avec le connecteur ChirpStack. Vide : la voie LoRaWAN est fermée.
+    LORAWAN_CLE     = os.getenv("LORAWAN_CLE", "")
+
     # ── JWT ───────────────────────────────────────────
     JWT_SECRET      = os.getenv("JWT_SECRET_KEY", "")
     JWT_ALGORITHM   = os.getenv("JWT_ALGORITHM", "HS256")

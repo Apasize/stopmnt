@@ -576,44 +576,25 @@ class HealthConnectProvider extends ChangeNotifier {
     _nbMetriquesEnvoyes = 0;
   }
 
-  // Le serveur n'accepte que ['tensiometre', 'glucometre', 'balance'].
-  // On répartit les données HC sur ces trois capteurs valides.
+  // Chaque donnée part sous le nom de ce qui l'a mesurée : la tension au tensiomètre, les constantes
+  // à la montre, les pas et le sommeil à l'activité. Un zéro veut dire « rien de noté », on ne l'envoie pas.
   Future<void> _envoyerAuServeur() async {
     if (!ApiService.sessionActive) return;
-    // ── tensiometre : vitaux cardio-vasculaires ─────────────
-    final mTensio = <String, dynamic>{};
-    if (_fc != null)          mTensio['fc']          = _fc;
-    if (_fcRepos != null)     mTensio['fc_repos']    = _fcRepos;
-    if (_vfc != null)         mTensio['vfc']         = _vfc;
-    if (_spo2 != null)        mTensio['spo2']        = _spo2;
-    if (_systolique != null)  mTensio['systolique']  = _systolique;
-    if (_diastolique != null) mTensio['diastolique'] = _diastolique;
-    if (_freqResp != null)    mTensio['freq_resp']   = _freqResp;
-    if (_temperature != null) mTensio['temperature'] = _temperature;
-
-    // ── glucometre : glycémie ────────────────────────────────
-    final mGlyco = <String, dynamic>{};
-    if (_glycemie != null)    mGlyco['glycemie']     = _glycemie;
-
-    // ── balance : composition corporelle + activité + sommeil
-    final mBalance = <String, dynamic>{};
-    if (_poids != null)           mBalance['poids']            = _poids;
-    if (_taille != null)          mBalance['taille']           = _taille;
-    if (imc != null)              mBalance['imc']              = imc;
-    if (_graisseCorp != null)     mBalance['graisse_corp']     = _graisseCorp;
-    if (_masseMusc != null)       mBalance['masse_musc']       = _masseMusc;
-    if (_eauCorp != null)         mBalance['eau_corp']         = _eauCorp;
-    if (_pas != null)             mBalance['pas']              = _pas;
-    if (_calories != null)        mBalance['calories']         = _calories;
-    if (_caloriesActives != null) mBalance['calories_actives'] = _caloriesActives;
-    if (_caloriesBasales != null) mBalance['calories_basales'] = _caloriesBasales;
-    if (_distance != null)        mBalance['distance']         = _distance;
-    if (_etages != null)          mBalance['etages']           = _etages;
-    if (_eau != null)             mBalance['eau']              = _eau;
-    if (_sommeil != null)         mBalance['sommeil']          = _sommeil;
-    if (_sommeilProfond != null)  mBalance['sommeil_profond']  = _sommeilProfond;
-    if (_sommeilREM != null)      mBalance['sommeil_rem']      = _sommeilREM;
-    if (_sommeilLeger != null)    mBalance['sommeil_leger']    = _sommeilLeger;
+    Map<String, dynamic> garder(Map<String, num?> m) =>
+        {for (final e in m.entries) if (e.value != null && e.value != 0) e.key: e.value};
+    final mTension = garder({'systolique': _systolique, 'diastolique': _diastolique});
+    final mGlyco = garder({'glycemie': _glycemie});
+    final mMontre = garder({
+      'fc': _fc, 'fc_repos': _fcRepos, 'vfc': _vfc, 'spo2': _spo2, 'freq_resp': _freqResp, 'temperature': _temperature,
+    });
+    final mActivite = garder({
+      'pas': _pas, 'calories': _calories, 'calories_actives': _caloriesActives, 'calories_basales': _caloriesBasales,
+      'distance': _distance, 'etages': _etages, 'eau': _eau,
+      'sommeil': _sommeil, 'sommeil_profond': _sommeilProfond, 'sommeil_rem': _sommeilREM, 'sommeil_leger': _sommeilLeger,
+    });
+    final mBalance = garder({
+      'poids': _poids, 'taille': _taille, 'imc': imc, 'graisse_corp': _graisseCorp, 'masse_musc': _masseMusc, 'eau_corp': _eauCorp,
+    });
 
     int envoyes = 0;
 
@@ -634,8 +615,10 @@ class HealthConnectProvider extends ChangeNotifier {
       }
     }
 
-    await envoyer('tensiometre', mTensio);
+    await envoyer('tensiometre', mTension);
     await envoyer('glucometre',  mGlyco);
+    await envoyer('montre',      mMontre);
+    await envoyer('activite',    mActivite);
     await envoyer('balance',     mBalance);
 
     if (envoyes > 0) _nbMetriquesEnvoyes += envoyes;
