@@ -6,11 +6,12 @@ qui passent par les vraies routes du serveur.
 
   python3 panneau.py [--hote 127.0.0.1] [--port 8096]
 """
-import argparse, json, re, signal, subprocess, sys, threading, time
+import argparse, json, re, signal, subprocess, sys, threading, time, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 PY = sys.executable
 
@@ -31,6 +32,19 @@ TEL = {k: ["tel", *ACTIONS[k]] for k in ("normal", "critique", "tension", "glyce
 
 FLOTTE = {"proc": None, "journal": [], "debut": None, "duree": None}
 VERROU = threading.Lock()
+MUR = {"proc": None, "cote": None, "fait": 0, "erreur": None}
+
+
+def lire_mur(proc):
+    """Avancement de la série : une ligne par trame ; la dernière ligne explique un échec."""
+    derniere = ""
+    for l in proc.stdout:
+        m = re.match(r"\s*(\d+)/30", l)
+        if m:
+            MUR["fait"] = int(m[1])
+        derniere = l.strip() or derniere
+    if proc.wait():
+        MUR["erreur"] = derniere
 
 
 def nettoyer(t):
@@ -117,6 +131,13 @@ class Gestion(BaseHTTPRequestHandler):
             return self.envoyer(200, (ICI / "panneau.html").read_bytes(), "text/html; charset=utf-8")
         if re.fullmatch(r"/polices/fira-[4-7]00\.woff2", self.path):
             return self.envoyer(200, (ICI.parent / "vitrine" / self.path[1:]).read_bytes(), "font/woff2")
+        if self.path == "/mur":
+            return self.envoyer(200, (ICI / "mur.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path.startswith("/mur/etat"):
+            import mesure_radio
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(self.path.partition("?")[2]).items()}; m = MUR["proc"]
+            return self.envoyer(200, {"en_cours": MUR["cote"] if m and m.poll() is None else None, "fait": MUR["fait"], "erreur": MUR["erreur"],
+                                      **mesure_radio.mur(q.get("lieu", ""), q.get("distance", ""))})
         if self.path == "/etat":
             return self.envoyer(200, etat_serveur())
         if self.path == "/flotte":
@@ -135,6 +156,16 @@ class Gestion(BaseHTTPRequestHandler):
                 if nom not in ACTIONS:
                     return self.envoyer(404, {"erreur": "action inconnue"})
                 return self.envoyer(200, lancer_action(nom, p))
+            if self.path == "/mur/lancer":
+                if MUR["proc"] and MUR["proc"].poll() is None:
+                    return self.envoyer(409, {"erreur": "une mesure est déjà en cours"})
+                lieu, d = str(p.get("lieu", "")).strip()[:40], int(p["distance"])
+                if not lieu or p.get("cote") not in ("dehors", "dedans") or not 1 <= d <= 20000:
+                    raise ValueError("lieu, côté ou distance manquants")
+                MUR.update(cote=p["cote"], fait=0, erreur=None, proc=subprocess.Popen([PY, "-u", str(ICI / "mesure_radio.py"), "serie", lieu, p["cote"], str(d), "30"],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+                threading.Thread(target=lire_mur, args=(MUR["proc"],), daemon=True).start()
+                return self.envoyer(200, {"ok": True})
             if self.path == "/flotte/demarrer":
                 if FLOTTE["proc"] and FLOTTE["proc"].poll() is None:
                     return self.envoyer(409, {"erreur": "la flotte tourne déjà"})

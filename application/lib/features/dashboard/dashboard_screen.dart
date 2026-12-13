@@ -726,7 +726,7 @@ class _BleStatusCard extends StatelessWidget {
       syncCount = hc.nbMetriquesEnvoyes;
       syncTexte = syncCount == 0
           ? 'En attente du premier envoi…'
-          : '$syncCount donnée${syncCount > 1 ? 's' : ''} envoyée${syncCount > 1 ? 's' : ''} vers le serveur';
+          : hc.recuServeur ?? 'Données envoyées au serveur';
     } else {
       syncCount = null;
       syncTexte = null;

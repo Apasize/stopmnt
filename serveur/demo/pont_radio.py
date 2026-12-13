@@ -82,13 +82,14 @@ class Radio:
             if m == "rxDone":
                 recu = True; break
             fenetres += m == "rxTimeout"
-        descente = None
+        descente = rssi = None
         if recu:
             _, l = self.lire(("Rssi=",), 1)
+            x = re.search(r"Rssi=\s*(-?\d+)", " ".join(l)); rssi = int(x[1]) if x else None   # puissance de l'accusé, mesurée par la clé
             if any("RECVB" in x for x in l) or self.lire(("RECVB",), .4)[0]:
                 _, l = self.at("AT+RECVB=?")
                 for x in l:
                     m = re.match(r"^(\d+):\s*([0-9a-fA-F ]+)$", x)
                     if m:
                         descente = int(m[1]), bytes.fromhex(m[2].replace(" ", ""))
-        return {"emis": True, "accuse": recu, "descente": descente}
+        return {"emis": True, "accuse": recu, "descente": descente, "rssi": rssi}

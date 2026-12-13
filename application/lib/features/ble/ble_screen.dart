@@ -130,6 +130,7 @@ class _BleScreenState extends State<BleScreen> {
                 donneesCachees : ble.donneesCachees,
                 nbEnvoyes      : ble.nbEnvoyes,
                 nbEnvoyesHC    : src.sourceActive == SourceActive.healthConnect ? hc.nbMetriquesEnvoyes : 0,
+                recuHC         : hc.recuServeur,
                 derniereMajHC  : src.sourceActive == SourceActive.healthConnect ? hc.derniereMaj   : null,
                 chargementHC   : src.sourceActive == SourceActive.healthConnect && hc.chargement,
                 onActualiserHC : src.sourceActive == SourceActive.healthConnect ? hc.charger       : null,
@@ -396,6 +397,7 @@ class _CarteMedicale extends StatelessWidget {
   final bool         donneesCachees;
   final int          nbEnvoyes;
   final int          nbEnvoyesHC;
+  final String?      recuHC;
   final DateTime?    derniereMajHC;
   final bool         chargementHC;
   final Future<void> Function()? onActualiserHC;
@@ -410,6 +412,7 @@ class _CarteMedicale extends StatelessWidget {
     this.donneesCachees = false,
     required this.nbEnvoyes,
     this.nbEnvoyesHC = 0,
+    this.recuHC,
     this.derniereMajHC,
     this.chargementHC = false,
     this.onActualiserHC,
@@ -635,16 +638,16 @@ class _CarteMedicale extends StatelessWidget {
                     color: nbEnvoyesHC > 0 ? AppColors.green : AppColors.blue,
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  Expanded(child: Text(
                     nbEnvoyesHC == 0
                         ? 'En attente du premier envoi vers le serveur…'
-                        : '$nbEnvoyesHC donnée${nbEnvoyesHC > 1 ? 's' : ''} envoyée${nbEnvoyesHC > 1 ? 's' : ''} vers le serveur',
+                        : recuHC ?? 'Données envoyées au serveur',
                     style: TextStyle(
                       fontSize  : 11,
                       fontWeight: FontWeight.w500,
                       color     : nbEnvoyesHC > 0 ? AppColors.green : AppColors.blue,
                     ),
-                  ),
+                  )),
                 ],
               ),
             ),

@@ -103,6 +103,21 @@ class HealthConnectProvider extends ChangeNotifier {
 
   int get nbMetriquesEnvoyes => _nbMetriquesEnvoyes;
 
+  // Ce que le serveur a vraiment reçu, et quand : « Reçu par le serveur à 20:31 : pas, calories »
+  DateTime? _recuLe;
+  final Set<String> _recu = {};
+  static const _noms = {
+    'fc': 'pouls', 'fc_repos': 'pouls au repos', 'vfc': 'variabilité', 'spo2': 'oxygène', 'systolique': 'tension', 'glycemie': 'glycémie',
+    'freq_resp': 'respiration', 'temperature': 'température', 'poids': 'poids', 'taille': 'taille', 'pas': 'pas', 'calories': 'calories',
+    'distance': 'distance', 'etages': 'étages', 'eau': 'eau bue', 'sommeil': 'sommeil',
+  };
+  String? get recuServeur {
+    final l = _noms.entries.where((e) => _recu.contains(e.key)).map((e) => e.value).toList();
+    if (_recuLe == null || l.isEmpty) return null;
+    String d(int x) => x.toString().padLeft(2, '0');
+    return 'Reçu par le serveur à ${d(_recuLe!.hour)}:${d(_recuLe!.minute)} : ${l.take(4).join(', ')}${l.length > 4 ? '…' : ''}';
+  }
+
   int get nbMetriques {
     int n = 0;
     if (_fc != null)             n++;
@@ -574,6 +589,8 @@ class HealthConnectProvider extends ChangeNotifier {
     _derniereValeur.clear();
     _dernierEnvoi.clear();
     _nbMetriquesEnvoyes = 0;
+    _recuLe = null;
+    _recu.clear();
   }
 
   // Chaque donnée part sous le nom de ce qui l'a mesurée : la tension au tensiomètre, les constantes
@@ -606,6 +623,8 @@ class HealthConnectProvider extends ChangeNotifier {
         _memoriserEnvoi(capteur, mesures);
         if (r['differe'] != true) {
           envoyes += mesures.length;
+          _recuLe = DateTime.now();
+          _recu.addAll(mesures.keys);
           debugPrint('[HC] Envoi $capteur OK: ${mesures.keys.join(', ')}');
         } else {
           debugPrint('[HC] Envoi $capteur différé (hors-ligne)');

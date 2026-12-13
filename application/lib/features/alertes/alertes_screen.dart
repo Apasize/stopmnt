@@ -412,7 +412,7 @@ class _AlertesScreenState extends State<AlertesScreen> {
         '${local.minute.toString().padLeft(2,'0')}';
   }
 
-  String _descriptionAlerte(Alerte alerte) => Textes.conseil(alerte.message, critique: alerte.estCritique);
+  String _descriptionAlerte(Alerte alerte) => Textes.conseil(critique: alerte.estCritique);
 
   @override
   Widget build(BuildContext context) {

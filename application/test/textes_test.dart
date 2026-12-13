@@ -2,15 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stopmnt_app/core/services/textes.dart';
 
 void main() {
-  test('une glycémie basse ne reçoit jamais le conseil d\'une glycémie élevée', () {
-    for (final m in ['Glycémie critique : 0.65 g/L', 'Glycémie critique : 0,65 g/L']) {
-      final c = Textes.conseil(m, critique: true);
-      expect(c, contains('trop basse'));
-      expect(c, contains('Prenez tout de suite du sucre'));
-      expect(c, isNot(contains('élevée')));
-    }
-    expect(Textes.conseil('Glycémie anormale : 0.75 g/L', critique: false), contains('un peu basse'));
-    expect(Textes.conseil('Glycémie critique : 2.3 g/L', critique: true), contains('très élevée'));
+  test('aucun conseil de soin, seulement le renvoi au médecin', () {
+    expect(Textes.conseil(critique: true), 'Contactez votre médecin sans attendre.');
+    expect(Textes.conseil(critique: false), 'Contactez votre médecin.');
   });
   test('pas de sigle pour le patient, virgule décimale', () {
     expect(Textes.message('HTA critique : 185/112 mmHg'), 'Tension critique : 185/112 mmHg');

@@ -125,7 +125,7 @@ async def mes_alertes(
            FROM alertes
            WHERE patient_id = $1
            ORDER BY timestamp DESC
-           LIMIT 20""",
+           LIMIT 500""",
         patient_id
     )
 

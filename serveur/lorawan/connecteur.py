@@ -20,6 +20,7 @@ ICI = Path(__file__).resolve().parent
 API = "http://127.0.0.1:8000/api/v1/lorawan"
 CONF = ICI / "passerelle.json"          # adresse MAC et dernière adresse IP connue (hors dépôt)
 ETAT = ICI / "etat.json"                # lu par la télécommande et la vue en direct (hors dépôt)
+RELEVE = ICI.parent / "data" / "mesures_radio" / "passerelle.csv"
 CLE = next((l.split("=", 1)[1].strip() for l in (ICI.parent / ".env").read_text().splitlines() if l.startswith("LORAWAN_CLE=")), "")
 
 
@@ -78,6 +79,12 @@ def traiter(ip, sujet, e):
     sf = ((e.get("txInfo") or {}).get("modulation") or {}).get("lora", {}).get("spreadingFactor")
     journal(f"trame {e.get('fCnt', 0)} de {dev}, port {e.get('fPort')}, {len(octets)} octets, "
             f"{radio.get('rssi')} dBm, SNR {radio.get('snr')} dB, SF{sf}")
+    try:    # relevé radio de chaque trame, exploité par demo/mesure_radio.py
+        neuf = not RELEVE.exists(); RELEVE.parent.mkdir(parents=True, exist_ok=True)
+        with RELEVE.open("a") as f:
+            f.write(("t,fcnt,port,rssi,snr,sf\n" if neuf else "") + f"{time.time():.1f},{e.get('fCnt', 0)},{e.get('fPort')},{radio.get('rssi')},{radio.get('snr')},{sf}\n")
+    except OSError:
+        pass
     if e.get("fPort") == 2:
         c, r = api("POST", "/mesures", {"dev_eui": dev, "octets_hex": octets.hex(), "fcnt": e.get("fCnt", 0), "confirmee": e.get("confirmed", False),
                                         "rssi": radio.get("rssi"), "snr": radio.get("snr"), "sf": sf})

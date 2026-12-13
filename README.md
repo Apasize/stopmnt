@@ -18,6 +18,7 @@ Ces éléments ne figurent pas dans le mémoire et le prolongent.
 |---|---|
 | Voie LoRaWAN sur matériel (clé LA66, passerelle LPS8v2, ChirpStack) et récapitulatif quotidien de 6 octets par radio | `serveur/lorawan/`, `serveur/demo/pont_radio.py` |
 | Seuils d'alerte réglés par le médecin, comparés dans le pont, dans l'application et au serveur | `serveur/fastapi/services/alerte_service.py`, `application/lib/core/services/seuils.dart` |
+| Vérification avant démonstration, mesure de la perte d'un mur avec la clé radio | `serveur/demo/verifier.py`, `serveur/demo/mesure_radio.py` |
 | Plateforme du soignant (source) | `serveur/web-source/` |
 | Vue en direct publique et anonymisée | `serveur/vitrine/` |
 | Console de dimensionnement par étapes | `simulation/console/` |
