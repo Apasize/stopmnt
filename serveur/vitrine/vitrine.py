@@ -15,7 +15,7 @@ Rien de ce que le public envoie n'atteint l'API de santé.
 
   python3 vitrine.py [--hote 172.30.0.1] [--port 8097]
 """
-import argparse, hashlib, json, queue, secrets, threading, time, urllib.request, urllib.error
+import os, argparse, hashlib, json, queue, secrets, threading, time, urllib.request, urllib.error
 from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -24,7 +24,7 @@ ICI = Path(__file__).resolve().parent
 RACINE = ICI.parent
 # Appel direct à l'API, sur la machine : par Nginx, la vitrine partagerait le quota
 # de requêtes de l'application et de la plateforme.
-API = "http://127.0.0.1:8000/api/v1"
+API = os.environ.get("STOPMNT_API_LOCALE", "http://127.0.0.1:8000/api/v1")
 CONSOLE = "http://127.0.0.1:8095"
 IDENT = RACINE / "demo" / ".demo" / "identifiants.json"
 SEL = RACINE / "demo" / ".demo" / "sel_vitrine"

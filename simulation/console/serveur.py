@@ -317,7 +317,8 @@ class Gestion(BaseHTTPRequestHandler):
                     {"libelle": "Bâtiment traditionnel, UIT-R P.2109 (mémoire)", "db": 14.219},
                     {"libelle": "Bâtiment thermiquement efficace, UIT-R P.2109", "db": 31},
                     {"libelle": "Chaume (Akanni et al.)", "db": 2.6}],
-                "memoire": MEMOIRE,
+                # capacité avec récapitulatif : recalcul qui compte les six octets (config), et non 1 591 à 2 003 du mémoire
+                "memoire": MEMOIRE | {"capacite_patients": MEMOIRE["capacite_patients"] | {"Mixte à récapitulatif": cfg["cout"]["optimisation"]["capacite_recap_par_zone"]}},
                 "ns3": {"binaire": BINAIRE, "disponible": (NS3 / "ns3").exists()}})
         if u == "/api/simulations":
             with VERROU:

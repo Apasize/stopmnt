@@ -14,7 +14,7 @@ MQTT/TLS, récapitulatif quotidien. Il sert à montrer la plateforme en charge.
 Options de « lancer » : --alerte P (probabilité qu'une mesure soit critique, défaut 0,01),
 --perte P (perte radio, défaut 0,1), --coupure N (N ponts coupés une minute puis récapitulatif, défaut 2).
 """
-import json, random, ssl, subprocess, sys, threading, time, urllib.request, urllib.error, secrets
+import os, json, random, ssl, subprocess, sys, threading, time, urllib.request, urllib.error, secrets
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -23,7 +23,7 @@ ETAT = ICI / ".demo"
 FLOTTE = ETAT / "flotte.json"
 CA = ICI.parent / "certs" / "ca" / "ca.crt"
 CARTE = ICI.parent / "web" / "carte_reseau.json"
-HOTE = "127.0.0.1"
+HOTE = os.environ.get("STOPMNT_HOTE", "127.0.0.1")
 API = f"https://{HOTE}/api/v1"
 CTX = ssl.create_default_context(cafile=str(CA))
 CTX.verify_flags &= ~ssl.VERIFY_X509_STRICT   # la CA STOP-MNT n'a pas keyUsage
@@ -38,7 +38,7 @@ NOMS = ["ZINSOU", "ADJOVI", "DAHOUNDO", "KPADONOU", "AGOSSOU", "TOSSOU", "HOUNGB
 def connecter(email, mdp):
     """Les ponts simulés partagent l'adresse de l'ordinateur : ils se connectent par l'accès local,
     pour ne pas épuiser la limite de connexions (10 par minute et par adresse) au détriment du médecin."""
-    q = urllib.request.Request("http://127.0.0.1:8000/api/v1/auth/login", headers={"Content-Type": "application/json"},
+    q = urllib.request.Request(os.environ.get("STOPMNT_API_LOCALE", "http://127.0.0.1:8000/api/v1") + "/auth/login", headers={"Content-Type": "application/json"},
                                data=json.dumps({"email": email, "password": mdp}).encode())
     try:
         with urllib.request.urlopen(q, timeout=20) as r:

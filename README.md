@@ -10,6 +10,8 @@ Code source associé au mémoire de master de Phoris Andy AGBOZOGNIGBE, Institut
 
 Chaque dossier a son propre README. Aucun secret n'est versionné : les mots de passe, jetons, clés privées et certificats sont à générer localement (voir `serveur/.env.example` et `serveur/certs/regenerate.sh`).
 
+Pour développer sans toucher à une plateforme en service : [`CONTRIBUER.md`](CONTRIBUER.md).
+
 ## Ajouts postérieurs au dépôt du mémoire (décembre 2026)
 
 Ces éléments ne figurent pas dans le mémoire et le prolongent.

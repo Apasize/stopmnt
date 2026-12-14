@@ -32,14 +32,14 @@ TEL = {k: ["tel", *ACTIONS[k]] for k in ("normal", "critique", "tension", "glyce
 
 FLOTTE = {"proc": None, "journal": [], "debut": None, "duree": None}
 VERROU = threading.Lock()
-MUR = {"proc": None, "cote": None, "fait": 0, "erreur": None}
+MUR = {"proc": None, "cote": None, "fait": 0, "total": 30, "erreur": None}
 
 
 def lire_mur(proc):
     """Avancement de la série : une ligne par trame ; la dernière ligne explique un échec."""
     derniere = ""
     for l in proc.stdout:
-        m = re.match(r"\s*(\d+)/30", l)
+        m = re.match(r"\s*(\d+)/(\d+) ", l)
         if m:
             MUR["fait"] = int(m[1])
         derniere = l.strip() or derniere
@@ -137,7 +137,7 @@ class Gestion(BaseHTTPRequestHandler):
             import mesure_radio
             q = {k: v[0] for k, v in urllib.parse.parse_qs(self.path.partition("?")[2]).items()}; m = MUR["proc"]
             return self.envoyer(200, {"en_cours": MUR["cote"] if m and m.poll() is None else None, "fait": MUR["fait"], "erreur": MUR["erreur"],
-                                      **mesure_radio.mur(q.get("lieu", ""), q.get("distance", ""))})
+                                      "total": MUR["total"], "portee": mesure_radio.portee(), **mesure_radio.mur(q.get("lieu", ""), q.get("distance", ""))})
         if self.path == "/etat":
             return self.envoyer(200, etat_serveur())
         if self.path == "/flotte":
@@ -162,7 +162,7 @@ class Gestion(BaseHTTPRequestHandler):
                 lieu, d = str(p.get("lieu", "")).strip()[:40], int(p["distance"])
                 if not lieu or p.get("cote") not in ("dehors", "dedans") or not 1 <= d <= 20000:
                     raise ValueError("lieu, côté ou distance manquants")
-                MUR.update(cote=p["cote"], fait=0, erreur=None, proc=subprocess.Popen([PY, "-u", str(ICI / "mesure_radio.py"), "serie", lieu, p["cote"], str(d), "30"],
+                loin = bool(p.get("loin")); MUR.update(cote=p["cote"], fait=0, total=10 if loin else 30, erreur=None, proc=subprocess.Popen([PY, "-u", str(ICI / "mesure_radio.py"), "serie", lieu, p["cote"], str(d), "30", *(["loin"] if loin else [])],
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
                 threading.Thread(target=lire_mur, args=(MUR["proc"],), daemon=True).start()
                 return self.envoyer(200, {"ok": True})
@@ -193,4 +193,6 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=8096)
     a = ap.parse_args()
     print(f"Panneau de démonstration sur http://{a.hote}:{a.port}", flush=True)
+    if a.hote != "127.0.0.1":      # aussi par http://localhost:8096, qui marche sans aucun réseau
+        threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", a.port), Gestion).serve_forever, daemon=True).start()
     ThreadingHTTPServer((a.hote, a.port), Gestion).serve_forever()

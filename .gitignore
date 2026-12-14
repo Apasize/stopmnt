@@ -17,3 +17,4 @@ serveur/demo/.demo/
 serveur/lorawan/passerelle.json
 serveur/lorawan/etat.json
 serveur/web-source/node_modules/
+serveur/.atelier/

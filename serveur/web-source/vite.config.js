@@ -10,7 +10,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://127.0.0.1',
+        target: process.env.STOPMNT_API || 'https://127.0.0.1',
         changeOrigin: true,
         secure: false,
       }
