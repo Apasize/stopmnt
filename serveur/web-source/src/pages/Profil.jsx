@@ -10,8 +10,8 @@ const date = iso => iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'lo
 function Ligne({ Icon, titre, valeur }) {
   return (
     <div className="flex items-center gap-4 py-4 border-b border-ligne last:border-0">
-      <div className="w-10 h-10 rounded-xl bg-fond flex items-center justify-center"><Icon size={18} className="text-doux" /></div>
-      <div><p className="text-[13.5px] text-doux">{titre}</p><p className="text-[15px] font-medium">{valeur}</p></div>
+      <div className="w-10 h-10 rounded-champ bg-neutre-pale flex items-center justify-center"><Icon size={18} className="text-doux" /></div>
+      <div><p className="text-aide text-doux">{titre}</p><p className="font-medium">{valeur}</p></div>
     </div>
   )
 }
@@ -23,8 +23,8 @@ export default function Profil() {
     <div className="space-y-6">
       <div className="flex items-center gap-5">
         <Avatar {...profil} size="lg" />
-        <div><h1 className="text-[21px] font-semibold leading-tight">{nomSoignant(profil)}</h1>
-          <p className="text-[14.5px] text-doux">{ROLES[profil.role] ?? profil.role}{profil.departement ? `, département ${DEPTS[profil.departement] ?? profil.departement}` : ', tous les départements'}</p></div>
+        <div><h2 className="text-titre-page font-semibold">{nomSoignant(profil)}</h2>
+          <p className="text-doux">{ROLES[profil.role] ?? profil.role}{profil.departement ? `, département ${DEPTS[profil.departement] ?? profil.departement}` : ', tous les départements'}</p></div>
       </div>
       <div className="grid md:grid-cols-2 gap-6">
         <Card className="px-6 py-2">
@@ -39,7 +39,7 @@ export default function Profil() {
           <Ligne Icon={ShieldCheck} titre="Sécurité" valeur="Connexion chiffrée, mot de passe jamais stocké en clair" />
         </Card>
       </div>
-      <p className="text-[14px] text-doux">Les comptes des soignants sont créés par l'administrateur du projet ; un médecin ne voit que les patients de son département.</p>
+      <p className="text-aide text-doux">Les comptes des soignants sont créés par l'administrateur du projet ; un médecin ne voit que les patients de son département.</p>
     </div>
   )
 }

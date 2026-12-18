@@ -4,37 +4,79 @@
 @import "@fontsource/fira-sans/600.css";
 @import "@fontsource/fira-sans/700.css";
 
-/* Identité commune aux diapositives, à la plateforme, à la vue en direct et à la
-   console : fond clair, bleu IFRI, orange STOP-MNT. Orange = LoRaWAN, bleu = 4G. */
-@theme {
+/* Design system STOP-MNT 2.0. Identité commune aux diapositives, à la plateforme,
+   à la vue en direct et à la console : bleu IFRI, orange STOP-MNT (orange = LoRaWAN,
+   bleu = 4G). Toute couleur et toute taille de texte passent par ces jetons : aucun
+   #hex ni text-[..px] dans les .jsx (règle ESLint). « static » publie chaque variable,
+   car les graphiques et la carte les lisent depuis JavaScript (src/lib/charte.js). */
+@theme static {
   --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-fond: #f9f8f5;
-  --color-encre: #232830;
-  --color-doux: #6a717d;
-  --color-ligne: #eae7df;
+
+  /* marque */
   --color-bleu: #0033a0;
+  --color-bleu-fonce: #002a85;       /* survol des actions */
   --color-bleu-vif: #2a62c9;
-  --color-bleu-pale: #f0f3fa;
-  --color-orange: #d66822;
+  --color-bleu-doux: #7d93c4;        /* courbes et barres neutres */
+  --color-bleu-pale: #eef2fb;
+  --color-orange: #d66822;           /* marque et LoRaWAN, rien d'autre */
   --color-orange-pale: #fcefe4;
-  --color-ok: #1d7a50;
-  --color-ok-pale: #e5f3ec;
-  --color-veille: #8f5b00;
-  --color-veille-pale: #fdf1d8;
+
+  /* neutres, gris froid */
+  --color-fond: #f4f6f9;
+  --color-teinte: #f8fafc;           /* en-têtes de tableau, survol de ligne */
+  --color-neutre-pale: #eef1f5;      /* avatar, onglet choisi, « sans mesure » */
+  --color-ligne: #e3e8ef;
+  --color-ligne-forte: #cbd3de;      /* champs, boutons secondaires */
+  --color-discret: #98a1ae;          /* points éteints, repères */
+  --color-doux: #5b6676;             /* texte secondaire, 5,8:1 sur blanc */
+  --color-encre: #18212f;
+
+  /* états cliniques : texte, point, fond pâle, bordure, voile de graphique */
   --color-grave: #b3161b;
-  --color-grave-pale: #fdeaea;
+  --color-grave-pale: #fdeceb;
+  --color-grave-trait: #f5c2bf;
+  --color-grave-voile: #fdf5f4;
+  --color-veille: #8f5b00;
+  --color-veille-point: #c98a12;
+  --color-veille-pale: #fdf3dc;
+  --color-veille-trait: #f0d79a;
+  --color-veille-voile: #fdfaf2;
+  --color-ok: #1d7a50;
+  --color-ok-pale: #e6f4ed;
+  --color-ok-trait: #b7dfc9;
+
+  /* carte du réseau */
+  --color-reseau-lora: #df9468;
+  --color-reseau-4g: #a3b8df;
+  --color-passerelle: #7a3208;
+
+  /* six tailles de texte ; rien sous 12,5 px */
+  --text-legende: 12.5px;   --text-legende--line-height: 1.4;
+  --text-aide: 13.5px;      --text-aide--line-height: 1.45;
+  --text-corps: 14.5px;     --text-corps--line-height: 1.5;
+  --text-titre-carte: 16px; --text-titre-carte--line-height: 1.3;
+  --text-titre-page: 22px;  --text-titre-page--line-height: 1.2;
+  --text-chiffre: 28px;     --text-chiffre--line-height: 1.1;
+
+  /* rayons et ombres */
+  --radius-champ: 8px;
+  --radius-carte: 12px;
+  --shadow-carte: 0 1px 2px rgb(16 24 40 / .05);
+  --shadow-flottant: 0 16px 40px -20px rgb(24 33 47 / .4);
 }
 
 html { font-size: 15px; }
-body { background: var(--color-fond); color: var(--color-encre); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #9db9ee; outline-offset: 2px; }
-::selection { background: #cfdcf7; }
+body { background: var(--color-fond); color: var(--color-encre); font-family: var(--font-sans); font-size: var(--text-corps); -webkit-font-smoothing: antialiased; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--color-bleu-vif); outline-offset: 2px; }
+::selection { background: var(--color-bleu-pale); }
 ::-webkit-scrollbar { width: 9px; height: 9px; }
-::-webkit-scrollbar-thumb { background: #d3cfc4; border-radius: 9px; }
+::-webkit-scrollbar-thumb { background: var(--color-ligne-forte); border-radius: 9px; }
+
+@media print { body { background: white; } }
 
 @keyframes monter { from { opacity: 0; transform: translateY(5px) } to { opacity: 1; transform: none } }
 @keyframes entrer { from { opacity: 0; transform: translateX(24px) } to { opacity: 1; transform: none } }
-@keyframes eclairer { 0% { background: #f6f4ec } 100% { background: transparent } }
+@keyframes eclairer { 0% { background: var(--color-bleu-pale) } 100% { background: transparent } }
 .page { animation: monter .3s ease-out both; }
 .entrer { animation: entrer .3s ease-out both; }
 .eclairer { animation: eclairer 2.5s ease-out; }

@@ -595,10 +595,19 @@ class HealthConnectProvider extends ChangeNotifier {
 
   // Chaque donnée part sous le nom de ce qui l'a mesurée : la tension au tensiomètre, les constantes
   // à la montre, les pas et le sommeil à l'activité. Un zéro veut dire « rien de noté », on ne l'envoie pas.
+  // Vrai quand une montre est connectée en Bluetooth à l'application (branché par SourceDonneesSanteProvider).
+  // La montre envoie alors elle-même son pouls, sa SpO2 et ses pas toutes les 30 s : Health Connect ne les
+  // renvoie pas une seconde fois, sinon la même mesure arriverait deux fois au médecin, à deux heures différentes.
+  bool Function() montreBleConnectee = () => false;
+  static const _metriquesDeLaMontreBle = {'fc', 'spo2', 'pas'};
+
   Future<void> _envoyerAuServeur() async {
     if (!ApiService.sessionActive) return;
-    Map<String, dynamic> garder(Map<String, num?> m) =>
-        {for (final e in m.entries) if (e.value != null && e.value != 0) e.key: e.value};
+    final montre = montreBleConnectee();
+    Map<String, dynamic> garder(Map<String, num?> m) => {
+          for (final e in m.entries)
+            if (e.value != null && e.value != 0 && !(montre && _metriquesDeLaMontreBle.contains(e.key))) e.key: e.value
+        };
     final mTension = garder({'systolique': _systolique, 'diastolique': _diastolique});
     final mGlyco = garder({'glycemie': _glycemie});
     final mMontre = garder({
@@ -610,7 +619,8 @@ class HealthConnectProvider extends ChangeNotifier {
       'sommeil': _sommeil, 'sommeil_profond': _sommeilProfond, 'sommeil_rem': _sommeilREM, 'sommeil_leger': _sommeilLeger,
     });
     final mBalance = garder({
-      'poids': _poids, 'taille': _taille, 'imc': imc, 'graisse_corp': _graisseCorp, 'masse_musc': _masseMusc, 'eau_corp': _eauCorp,
+      // Health Connect donne la taille en mètres, le serveur attend des cm
+      'poids': _poids, 'taille': _taille == null ? null : _taille! * 100, 'imc': imc, 'graisse_corp': _graisseCorp, 'masse_musc': _masseMusc, 'eau_corp': _eauCorp,
     });
 
     int envoyes = 0;
@@ -619,7 +629,7 @@ class HealthConnectProvider extends ChangeNotifier {
       final mesures = _nouveautes(capteur, toutes);
       if (mesures.isEmpty) return;
       try {
-        final r = await ApiService.envoyerMesure(capteur: capteur, mesures: mesures);
+        final r = await ApiService.envoyerMesure(capteur: capteur, mesures: mesures, toutOuRien: false);
         _memoriserEnvoi(capteur, mesures);
         if (r['differe'] != true) {
           envoyes += mesures.length;

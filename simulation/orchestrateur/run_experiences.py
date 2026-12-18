@@ -600,6 +600,7 @@ def construire_args(cfg, zone_cle, zone, n_noeuds, run, exp_label, sigma,
                          "recapRequestH": float(rc.get("demande_pont_h", 26)),
                          "recapAlarmH": float(rc.get("alarme_h", 48)),
                          "recapBufferH": float(rc.get("tampon_h", 72)),
+                         "recapDownBytes": int(rc.get("octets_descendante_simules", 0)),
                          "confGuard": float(conf.get("garde_routine_confirmee_s", 7200))})
         if ctx.get("alertes_par_jour") is not None and "alertPerDay" in args:
             args["alertPerDay"] = float(ctx["alertes_par_jour"])

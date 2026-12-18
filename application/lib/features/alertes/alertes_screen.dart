@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/models/alerte.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/services/textes.dart';
+import '../../core/services/notification_service.dart';
 
 enum _PeriodeAlerte { tout, aujourdhui, semaine, mois, date }
 
@@ -17,6 +18,13 @@ class AlertesScreen extends StatefulWidget {
 }
 
 class _AlertesScreenState extends State<AlertesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Le patient regarde ses alertes : les rappels s'arrêtent.
+    NotificationService.annulerRelances();
+  }
+
   static const _pageSize = 10;
   _PeriodeAlerte _periode     = _PeriodeAlerte.tout;
   DateTime?      _dateChoisie;
@@ -245,7 +253,7 @@ class _AlertesScreenState extends State<AlertesScreen> {
       shape              : const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
+      builder: (ctx) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -706,14 +714,15 @@ class _ResumeBadge extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                Text(
+                Flexible(child: Text(
                   label,
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize  : 11,
                     color     : color,
                     fontWeight: actif ? FontWeight.w700 : FontWeight.w500,
                   ),
-                ),
+                )),
                 if (actif) ...[
                   const Spacer(),
                   Icon(Icons.check_circle, color: color, size: 11),
@@ -804,11 +813,13 @@ class _AlerteCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Spacer(),
-                      Text(
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(
                         _formaterDate(alerte.timestamp),
+                        textAlign: TextAlign.right,
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 10, color: mutedColor),
-                      ),
+                      )),
                     ],
                   ),
                   const SizedBox(height: 5),
@@ -860,18 +871,20 @@ class _DetailLigne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
             style: TextStyle(fontSize: 13, color: mutedColor)),
-        const Spacer(),
-        Text(
+        const SizedBox(width: 16),
+        Expanded(child: Text(
           valeur,
+          textAlign: TextAlign.right,
           style: TextStyle(
             fontSize  : 13,
             fontWeight: FontWeight.w500,
             color     : couleurValeur ?? textColor,
           ),
-        ),
+        )),
       ],
     );
   }

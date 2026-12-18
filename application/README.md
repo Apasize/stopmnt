@@ -1,14 +1,17 @@
-# Application mobile STOP-MNT
+# stopmnt_app
 
-Application Flutter pour Android. Elle acquiert des mesures par BLE (services normalisés de fréquence cardiaque, de tension et d'oxymétrie), lit les données autorisées dans Health Connect, les transmet au serveur en HTTPS avec un jeton JWT, et les garde dans une file locale chiffrée en cas de coupure. Chaque mesure porte un identifiant généré sur le téléphone, qui permet au serveur de refuser les doublons.
+A new Flutter project.
 
-## Construire
+## Getting Started
 
-```bash
-flutter pub get
-flutter build apk --dart-define=API_BASE_URL=https://<adresse du serveur>/api/v1
-```
+This project is a starting point for a Flutter application.
 
-L'autorité de certification du serveur (`assets/certs/stopmnt_ca.crt`) doit correspondre à celle générée pour le serveur, et l'adresse du serveur doit être déclarée dans `android/app/src/main/res/xml/network_security_config.xml`. Le fichier Firebase `android/app/google-services.json` n'est pas versionné ; il est à créer pour son propre projet Firebase.
+A few resources to get you started if this is your first Flutter project:
 
-La version de démonstration génère des données synthétiques en mémoire et fonctionne sans serveur.
+- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.

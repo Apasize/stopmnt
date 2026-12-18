@@ -71,6 +71,7 @@
 #include "ns3/energy-module.h"
 #include "stopmnt-propagation.h"
 
+#include <set>
 #include <sstream>
 #include <vector>
 #include <string>
@@ -335,6 +336,31 @@ static std::map<Ptr<const Packet>, uint32_t> g_pktSender;
 // Nombre de passerelles ayant recu chaque trame. La premiere reception compte
 // comme livraison (deduplication, comme le serveur), les suivantes comme doublons.
 static std::map<Ptr<const Packet>, uint32_t> g_pktGwCount;
+
+// Recapitulatif quotidien : identifiants (Uid) des montees qui portent une
+// demande de recapitulatif, et taille de la reponse applicative du serveur.
+// Avec recapDownBytes = 0 (defaut), la reponse est l'accuse vide du module,
+// comme dans les campagnes jusqu'au 4/11/2026.
+static std::set<uint64_t> g_recapReqUids;
+static uint32_t g_recapDownBytes = 0;
+
+// Composant du serveur reseau : quand une demande de recapitulatif arrive,
+// la reponse porte g_recapDownBytes octets de charge utile (numero de
+// sequence et masque), qui allongent son temps d'antenne.
+class RecapPayloadComponent : public NetworkControllerComponent
+{
+public:
+  void OnReceivedPacket (Ptr<const Packet> packet, Ptr<EndDeviceStatus> status,
+                         Ptr<NetworkStatus>) override
+  {
+    if (g_recapDownBytes > 0 && g_recapReqUids.count (packet->GetUid ()))
+      {
+        status->SetReplyPayload (Create<Packet> (g_recapDownBytes));
+      }
+  }
+  void BeforeSendingReply (Ptr<EndDeviceStatus>, Ptr<NetworkStatus>) override {}
+  void OnFailedReply (Ptr<EndDeviceStatus>, Ptr<NetworkStatus>) override {}
+};
 // Passerelles distinctes ayant recu chaque trame (les retransmissions d'une
 // trame confirmee reprennent la meme trame : elles ne font pas de diversite).
 static std::map<Ptr<const Packet>, std::set<uint32_t>> g_pktGwSet;
@@ -772,6 +798,7 @@ private:
         // Montee qui porte la demande de recapitulatif : confirmee, une seule
         // transmission ; l'issue dit si le recapitulatif est arrive.
         Ptr<Packet> rp = SendReadings ({seq}, true, 1, 4);
+        g_recapReqUids.insert (rp->GetUid ());
         g_nodeStats[m_nodeId].recapAttempts++;
         m_routinePending = true;
         m_pendingRoutine = rp;
@@ -1278,6 +1305,7 @@ main (int argc, char *argv[])
   double   bhLossProb = 0.0, bhRtoMs = 200.0, dedupMs = 200.0, tooLateMs = 42.5;
   bool     recap = false;          // mixte a recapitulatif quotidien
   double   recapPeriodH = 24.0, recapRequestH = 26.0, recapAlarmH = 48.0, recapBufferH = 72.0;
+  uint32_t recapDownBytes = 0;
   double   evalExcludeLastS = 0.0;
   bool     alarmTwoStage = false;  // v6.2 : alarme en deux temps
   double   alarmPendingMaxH = 6.0; // v6.2 : garde-fou (h) // mesures produites dans ce delai avant la fin : non evaluees (72 h)
@@ -1374,6 +1402,7 @@ main (int argc, char *argv[])
   cmd.AddValue ("recapRequestH", "Demande du pont sans recapitulatif depuis (h)", recapRequestH);
   cmd.AddValue ("recapAlarmH", "Alarme technique sans recapitulatif depuis (h)", recapAlarmH);
   cmd.AddValue ("recapBufferH", "Profondeur du tampon du pont (h)", recapBufferH);
+  cmd.AddValue ("recapDownBytes", "Charge utile de la reponse de recapitulatif (octets, 0 = accuse vide)", recapDownBytes);
   cmd.AddValue ("alarmTwoStage", "Alarme en deux temps, mode recapitulatif (0/1)", alarmTwoStage);
   cmd.AddValue ("alarmPendingMaxH", "Garde-fou de l'alarme en attente (h)", alarmPendingMaxH);
   cmd.AddValue ("evalExcludeLastS", "Mesures des dernieres secondes non evaluees (72 h)", evalExcludeLastS);
@@ -2105,6 +2134,12 @@ main (int argc, char *argv[])
   nsHelper.EnableAdr (adr);
   nsHelper.SetEndDevices (endDevices);
   nsHelper.Install (networkServer);
+  g_recapDownBytes = recapDownBytes;
+  if (recapDownBytes > 0)
+    {
+      DynamicCast<NetworkServer> (networkServer->GetApplication (0))
+          ->AddComponent (CreateObject<RecapPayloadComponent> ());
+    }
   forHelper.Install (gateways);
   if (nodeTrace)
     {

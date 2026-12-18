@@ -1,5 +1,5 @@
 --- a/network-scheduler.h.orig	2026-10-27 02:19:01.225740282 +0100
-+++ b/contrib/lorawan/model/network-scheduler.h	2026-10-27 02:19:15.832465940 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/network-scheduler.h	2026-10-27 02:19:15.832465940 +0100
 @@ -75,6 +75,13 @@
                                           //!< \todo Never called. Place calls in the right places.
      Ptr<NetworkStatus> m_status;         //!< A pointer to the NetworkStatus object.
@@ -15,7 +15,7 @@
  
  } // namespace lorawan
 --- a/network-scheduler.cc.orig	2026-10-27 02:19:01.223326069 +0100
-+++ b/contrib/lorawan/model/network-scheduler.cc	2026-10-27 02:19:15.832744975 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/network-scheduler.cc	2026-10-27 02:19:15.832744975 +0100
 @@ -7,6 +7,9 @@
   */
  

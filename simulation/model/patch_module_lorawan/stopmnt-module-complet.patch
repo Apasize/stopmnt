@@ -1,5 +1,5 @@
 --- network-scheduler.h.orig	2026-10-27 02:34:51.299862994 +0100
-+++ b/contrib/lorawan/model/network-scheduler.h	2026-10-28 21:13:12.000965263 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/network-scheduler.h	2026-10-28 21:13:12.000965263 +0100
 @@ -9,6 +9,11 @@
  #ifndef NETWORK_SCHEDULER_H
  #define NETWORK_SCHEDULER_H
@@ -56,7 +56,7 @@
  
  } // namespace lorawan
 --- network-scheduler.cc.orig	2026-10-27 02:34:51.299794745 +0100
-+++ b/contrib/lorawan/model/network-scheduler.cc	2026-10-28 21:17:21.498927078 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/network-scheduler.cc	2026-10-28 21:17:21.498927078 +0100
 @@ -7,6 +7,14 @@
   */
  
@@ -283,7 +283,7 @@
      {
          NS_LOG_DEBUG("No suitable gateway found for first window.");
 --- class-a-end-device-lorawan-mac.cc.orig	2026-10-27 23:36:24.772849215 +0100
-+++ b/contrib/lorawan/model/class-a-end-device-lorawan-mac.cc	2026-10-27 23:36:24.793140546 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/class-a-end-device-lorawan-mac.cc	2026-10-27 23:36:24.793140546 +0100
 @@ -16,6 +16,7 @@
  #include "lora-tag.h"
  
@@ -313,7 +313,7 @@
  }
  
 --- logical-lora-channel-helper.h.orig	2026-10-27 23:37:30.923100779 +0100
-+++ b/contrib/lorawan/model/logical-lora-channel-helper.h	2026-10-27 23:37:30.943059857 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/logical-lora-channel-helper.h	2026-10-27 23:37:30.943059857 +0100
 @@ -134,8 +134,11 @@
       * @param frequencyHz The frequency [Hz] we want to check.
       * @return The SubBand the frequency belongs to, nullptr if none.
@@ -327,7 +327,7 @@
       * A vector of the SubBands that are currently registered within this helper.
       */
 --- gateway-lora-phy.h.orig	2026-10-28 21:12:19.006038188 +0100
-+++ b/contrib/lorawan/model/gateway-lora-phy.h	2026-10-28 21:13:12.000741223 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/gateway-lora-phy.h	2026-10-28 21:13:12.000741223 +0100
 @@ -42,7 +42,9 @@
      GatewayLoraPhy();           //!< Default constructor
      ~GatewayLoraPhy() override; //!< Destructor
@@ -340,7 +340,7 @@
      // Forward LoraPhy's pure virtual function
      void Send(Ptr<Packet> packet,
 --- gateway-lora-phy.cc.orig	2026-10-28 21:12:19.007346494 +0100
-+++ b/contrib/lorawan/model/gateway-lora-phy.cc	2026-10-28 21:13:12.000820866 +0100
++++ /home/apasize/ns-3.48/contrib/lorawan/model/gateway-lora-phy.cc	2026-10-28 21:13:12.000820866 +0100
 @@ -122,7 +122,7 @@
  // Sensitivity (from SX1301 datasheet)
  // {SF7, SF8, SF9, SF10, SF11, SF12}

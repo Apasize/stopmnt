@@ -1,5 +1,7 @@
 // src/lib/metier.js
 // Le vocabulaire et les règles de la plateforme, à un seul endroit.
+import { cv } from './charte'
+
 // Les seuils sont ceux du serveur (fastapi/config.py, SEUILS_DEFAUT) : la tension
 // se juge sur la systolique. 140 n'est pas un seuil d'alerte, seulement un repère.
 
@@ -17,11 +19,11 @@ export const ROLES = { medecin: 'Médecin', admin: 'Administrateur', epidemio: '
 
 // État clinique : un mot, une couleur, toujours les mêmes.
 export const ETATS = {
-  critique: { mot: 'Critique',     texte: 'text-grave',  fond: 'bg-grave-pale',  trait: 'border-grave/25',  hex: '#b3161b' },
-  alerte:   { mot: 'À surveiller', texte: 'text-veille', fond: 'bg-veille-pale', trait: 'border-veille/25', hex: '#c98a12' },
-  elevee:   { mot: 'Un peu élevée', texte: 'text-veille', fond: 'bg-veille-pale', trait: 'border-veille/20', hex: '#c98a12' },
-  normale:  { mot: 'Normale',      texte: 'text-ok',     fond: 'bg-ok-pale',     trait: 'border-ok/25',     hex: '#1d7a50' },
-  inconnu:  { mot: 'Sans mesure',  texte: 'text-doux',   fond: 'bg-[#efede6]',   trait: 'border-ligne',     hex: '#8b8f97' },
+  critique: { mot: 'Critique',      texte: 'text-grave',  fond: 'bg-grave-pale',  trait: 'border-grave-trait',  point: cv('grave') },
+  alerte:   { mot: 'À surveiller',  texte: 'text-veille', fond: 'bg-veille-pale', trait: 'border-veille-trait', point: cv('veille-point') },
+  elevee:   { mot: 'Un peu élevée', texte: 'text-veille', fond: 'bg-veille-pale', trait: 'border-veille-trait', point: cv('veille-point') },
+  normale:  { mot: 'Normale',       texte: 'text-ok',     fond: 'bg-ok-pale',     trait: 'border-ok-trait',     point: cv('ok') },
+  inconnu:  { mot: 'Sans mesure',   texte: 'text-doux',   fond: 'bg-neutre-pale', trait: 'border-ligne',        point: cv('discret') },
 }
 
 export const niveauTension = (sys, dia = 0) => sys >= 180 || dia >= 110 ? 'critique' : sys >= 160 || dia >= 100 ? 'alerte' : sys >= 140 ? 'elevee' : 'normale'
@@ -90,10 +92,10 @@ export function duree(ms) {
 
 // Liaison avec le pont (boîtier ou téléphone qui relaie les mesures)
 export const LIAISON = {
-  actif:      { mot: 'En liaison',    aide: 'a donné des nouvelles il y a moins de 15 min', hex: '#1d7a50' },
-  silencieux: { mot: 'En veille',     aide: 'dernières nouvelles il y a moins de 24 h', hex: '#8b8f97' },
-  muet:       { mot: 'Sans nouvelles', aide: 'rien reçu depuis plus de 24 h', hex: '#c98a12' },
-  jamais:     { mot: 'Jamais vu',     aide: 'aucune mesure reçue', hex: '#c9c5ba' },
+  actif:      { mot: 'En liaison',    aide: 'a donné des nouvelles il y a moins de 15 min', point: cv('ok') },
+  silencieux: { mot: 'En veille',     aide: 'dernières nouvelles il y a moins de 24 h', point: cv('discret') },
+  muet:       { mot: 'Sans nouvelles', aide: 'rien reçu depuis plus de 24 h', point: cv('veille-point') },
+  jamais:     { mot: 'Jamais vu',     aide: 'aucune mesure reçue', point: cv('ligne-forte') },
 }
 
 export function nomSoignant(p, court = false) {

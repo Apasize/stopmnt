@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system STOP-MNT 2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6f9,#0e131b);--ink:light-dark(#18212f,#e8ecf2);--soft:light-dark(#5b6676,#9aa5b4);--rule:light-dark(#e3e8ef,#232c38);--panel:light-dark(#fff,#151c26);
+  --p:#0033a0;--ph:#002a85;--pp:#eef2fb;--pv:#2a62c9;
+  --or:#d66822;--orp:#fcefe4;
+  --crit:#b3161b;--critp:#fdeceb;--critb:#f5c2bf;
+  --veil:#8f5b00;--veild:#c98a12;--veilp:#fdf3dc;--veilb:#f0d79a;
+  --ok:#1d7a50;--okp:#e6f4ed;--okb:#b7dfc9;
+  --inc:#98a1ae;
+  /* jetons de l'app (toujours claire) */
+  --a-fond:#f4f6f9;--a-ligne:#e3e8ef;--a-lf:#cbd3de;--a-doux:#5b6676;--a-encre:#18212f;--a-s2:#f8fafc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-dir=b]{--p:#0b7d74;--ph:#08665f;--pp:#e6f3f1;--pv:#14a394}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Fira Sans",ui-sans-serif,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:600}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+h3{font-size:18px;margin-bottom:10px}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.lead{color:var(--soft);max-width:68ch;margin-bottom:24px}
+.scroll{overflow-x:auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #9db9ee;outline-offset:2px}
+
+/* tête */
+.top{background:var(--p);color:#fff;padding-bottom:0;transition:background .2s}
+.top .row{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;margin-bottom:28px}
+.top p{color:#dfe7f7;max-width:60ch;margin-top:12px;font-size:17px}
+:root[data-dir=b] .top p{color:#d6efeb}
+.dir{display:flex;background:rgb(255 255 255 / .12);border-radius:10px;padding:4px;gap:4px}
+.dir button{border:0;border-radius:8px;background:none;color:#fff;padding:10px 14px;min-height:44px;font-size:15px;text-align:left;line-height:1.25}
+.dir button small{display:block;font-size:13px;opacity:.8}
+.dir button[aria-pressed=true]{background:#fff;color:var(--p)}
+.shot{margin-bottom:-120px;position:relative}
+.after{padding-top:150px}
+
+/* ===== maquette de l'app ===== */
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);background:var(--a-fond);color:var(--a-encre);border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -30px rgb(10 20 40 / .55);font-size:14.5px;line-height:1.5;border:1px solid rgb(0 0 0 / .06)}
+.side{background:#fff;border-right:1px solid var(--a-ligne);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--p);display:grid;place-items:center;flex:none}
+.logo b{font-size:15px;line-height:1}.logo small{display:block;font-size:12.5px;color:var(--a-doux)}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;color:var(--a-encre);font-size:14.5px}
+.nav.on{background:var(--p);color:#fff;font-weight:500}
+.nav .n{margin-left:auto;background:var(--crit);color:#fff;border-radius:99px;font-size:12.5px;padding:0 7px;font-weight:600}
+.nav svg{flex:none}
+.main{min-width:0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-bottom:1px solid var(--a-ligne);padding:14px 22px}
+.bar h4{margin:0;font-size:20px;font-weight:600}
+.who{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--a-doux)}
+.who b{display:block;color:var(--a-encre);font-weight:500;font-size:14px;line-height:1.2}
+.av{width:32px;height:32px;border-radius:50%;background:#eef1f5;color:var(--a-doux);display:grid;place-items:center;font-size:13px;font-weight:500;flex:none}
+.tabs{display:flex;gap:22px;padding:0 22px;background:#fff;border-bottom:1px solid var(--a-ligne);overflow-x:auto}
+.tabs span{padding:10px 0;font-size:14px;color:var(--a-doux);white-space:nowrap;border-bottom:2px solid transparent}
+.tabs .on{color:var(--a-encre);font-weight:500;border-color:var(--p)}
+.body{padding:20px 22px;display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--a-ligne);border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;gap:8px}
+.kpi .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;margin-bottom:10px}
+.kpi .v{font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13.5px;color:var(--a-doux)}
+.kpi .d{font-size:12.5px;margin-top:4px;color:var(--a-doux)}
+.ring{flex:none;align-self:center}
+.card{background:#fff;border:1px solid var(--a-ligne);border-radius:12px;overflow:hidden}
+.ch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px}
+.ch h5{margin:0;font-size:16px;font-weight:600}
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sel{border:1px solid var(--a-lf);border-radius:8px;padding:5px 10px;font-size:13.5px;color:var(--a-encre);background:#fff;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.sel::after{content:"";width:6px;height:6px;border:solid var(--a-doux);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+.btn{border:1px solid transparent;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:500;display:inline-flex;gap:8px;align-items:center;white-space:nowrap;min-height:36px}
+.btn.p{background:var(--p);color:#fff}.btn.p:hover{background:var(--ph)}
+.btn.s{background:#fff;border-color:var(--a-lf);color:var(--a-encre)}.btn.s:hover{border-color:var(--p);color:var(--p)}
+.btn.g{background:none;color:var(--p);padding-inline:6px}.btn.g:hover{text-decoration:underline}
+.btn.d{background:#fff;border-color:var(--critb);color:var(--crit)}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:13.5px}
+table{border-collapse:collapse;width:100%}
+.t th{background:var(--a-s2);color:var(--a-doux);font-weight:500;font-size:13.5px;text-align:left;padding:10px 18px;border-block:1px solid var(--a-ligne);white-space:nowrap}
+.t td{padding:0 18px;height:52px;border-bottom:1px solid var(--a-ligne);white-space:nowrap}
+.t tr:hover td{background:var(--a-s2)}
+.t .num{font-variant-numeric:tabular-nums;font-weight:600}
+.t .u{color:var(--a-doux);font-size:13.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:500;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.crit{color:var(--crit);background:var(--critp);border-color:var(--critb)}
+.pill.veil{color:var(--veil);background:var(--veilp);border-color:var(--veilb)}
+.pill.ok{color:var(--ok);background:var(--okp);border-color:var(--okb)}
+.pill.inc{color:var(--a-doux);background:#eef1f5;border-color:var(--a-ligne)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;font-size:13.5px;color:var(--a-doux)}
+.pg{display:flex;gap:4px;align-items:center}
+.pg span{min-width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--a-encre)}
+.pg .on{background:var(--p);color:#fff}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{display:none}.who span{display:none}.shot{margin-bottom:-60px}.after{padding-top:90px}}
+
+/* sections */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px 28px;margin-top:8px}
+.fig b{display:block;font-size:44px;line-height:1;font-weight:600;color:var(--p);font-variant-numeric:tabular-nums}
+.fig p{margin-top:8px;color:var(--soft);font-size:15px}
+.fig strong{color:var(--ink);font-weight:500}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.list li{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.list b{display:block;font-weight:600}
+.list span{color:var(--soft);font-size:15px}
+.tag{display:inline-block;font-size:14px;font-weight:600;border-radius:99px;padding:2px 12px;margin-bottom:12px}
+.tag.y{background:var(--okp);color:var(--ok)}.tag.n{background:var(--critp);color:var(--crit)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:28px}
+.s{background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.s i{display:block;height:64px;border-bottom:1px solid var(--rule)}
+.s div{padding:10px 12px}
+.s b{display:block;font-size:15px;font-weight:600}
+.s code{font-size:13px;color:var(--soft)}
+.s p{font-size:13.5px;color:var(--soft);margin-top:2px;line-height:1.4}
+.spec{background:#fff;color:var(--a-encre);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.ty{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 20px;align-items:baseline;padding:14px 20px;border-bottom:1px solid var(--a-ligne)}
+.ty:last-child{border:0}
+.ty code{font-size:13px;color:var(--a-doux)}
+.ty small{display:block;font-size:13px;color:var(--a-doux)}
+.comp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.comp .spec{padding:18px 20px}
+.comp h3{font-size:16px;margin-bottom:4px}
+.comp .note{color:var(--a-doux);font-size:13.5px;margin-bottom:14px;line-height:1.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.etat{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500}
+.etat::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.toast{border:1px solid var(--a-ligne);border-left:3px solid var(--crit);border-radius:12px;padding:14px;box-shadow:0 16px 40px -20px rgb(24 33 47 / .4);max-width:330px}
+.toast b{display:block;font-size:15px}
+.toast p{color:var(--crit);font-weight:500;font-size:14px}
+.toast small{display:block;color:var(--a-doux);font-size:13.5px;margin-bottom:10px}
+.chart{width:100%;height:240px;display:block}
+.rules{display:grid;gap:10px;margin-top:16px;font-size:15px}
+.rules p{padding-left:18px;position:relative}
+.rules p::before{content:"";position:absolute;left:0;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--p)}
+.steps{display:grid;gap:12px;counter-reset:s}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:start;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px}
+.step::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:600;grid-row:span 2}
+.step b{font-size:17px}.step p{color:var(--soft);font-size:15px;grid-column:2/4}
+.step em{font-style:normal;color:var(--soft);font-size:14px;white-space:nowrap}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.dec div{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px}
+.dec b{display:block;font-size:16px;margin-bottom:6px}
+.dec p{color:var(--soft);font-size:15px}
+.dec mark{background:var(--pp);color:var(--p);border-radius:6px;padding:1px 8px;font-weight:600;font-size:14px;display:inline-block;margin-top:10px}
+:root[data-theme=dark] .dec mark{background:rgb(255 255 255 / .1);color:#c7d6f6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dec mark{background:rgb(255 255 255 / .1);color:#c7d6f6}}
+pre{background:#0f1622;color:#d7dfeb;border-radius:12px;padding:18px 20px;font-size:13.5px;line-height:1.6;overflow-x:auto;margin:0}
+.cp{float:right;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;margin-bottom:10px}
+.small{font-size:13.5px;color:var(--soft);margin-top:10px}
+nav.toc{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.toc a{color:var(--soft);text-decoration:none;white-space:nowrap;font-size:15px;padding:6px 0}
+nav.toc a:hover{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <div class="row">
+      <div>
+        <h1>Design system STOP-MNT 2.0</h1>
+        <p>Proposition : on garde l'identité STOP-MNT (bleu IFRI, Fira Sans, couleurs d'état) et on reprend la structure de la référence HealthLoop : cartes à filtres, chiffres clés, tableaux aérés, pastilles d'état.</p>
+      </div>
+      <div class="dir" role="group" aria-label="Direction de couleur">
+        <button id="dir-a" aria-pressed="true">A, bleu IFRI<small>recommandé</small></button>
+        <button id="dir-b" aria-pressed="false">B, sarcelle<small>plus proche de la référence</small></button>
+      </div>
+    </div>
+    <div class="shot" id="shot"></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#diagnostic">Diagnostic</a><a href="#reference">Ce qu'on reprend</a><a href="#couleurs">Couleurs</a><a href="#typo">Typographie</a><a href="#composants">Composants</a><a href="#graphiques">Graphiques</a><a href="#migration">Migration</a><a href="#decisions">Décisions</a>
+</nav>
+
+<main>
+<section class="band after" id="diagnostic">
+  <div class="wrap">
+    <h2>Le code actuel a une bonne base, mais aucune règle ne la tient</h2>
+    <p class="lead">Les jetons de <code>src/index.css</code> sont sains, mais chaque page les contourne. Relevé fait sur <code>src/</code> :</p>
+    <div class="figs" id="figs"></div>
+  </div>
+</section>
+
+<section class="band" id="reference">
+  <div class="wrap">
+    <h2>Ce qu'on reprend de HealthLoop, et ce qu'on laisse</h2>
+    <p class="lead">On reprend l'organisation des écrans, pas l'identité : la couleur sarcelle, le nom et le logo appartiennent à HealthLoop.</p>
+    <div class="two">
+      <div><span class="tag y">On reprend</span><ul class="list" id="keep"></ul></div>
+      <div><span class="tag n">On laisse</span><ul class="list" id="drop"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="couleurs">
+  <div class="wrap">
+    <h2>Couleurs : une seule source, des noms qui disent l'usage</h2>
+    <p class="lead">Les neutres passent du beige chaud au gris froid, plus net à côté du bleu. Les couleurs d'état ne vivent plus en double dans <code>metier.js</code> : <code>ETATS</code> pointe sur les variables CSS.</p>
+    <h3>Marque et neutres</h3>
+    <div class="sw" id="sw-base"></div>
+    <h3>États cliniques</h3>
+    <div class="sw" id="sw-etat"></div>
+  </div>
+</section>
+
+<section class="band" id="typo">
+  <div class="wrap">
+    <h2>Typographie : six tailles au lieu de douze</h2>
+    <p class="lead">Fira Sans reste. Les pas d'un demi-pixel (13, 13,5, 14, 14,5 px) ne se distinguent pas à l'œil ; ils fusionnent. Rien sous 12,5 px. Chiffres toujours en <code>tabular-nums</code>.</p>
+    <div class="spec" id="types"></div>
+    <p class="small">Racine conservée à 15 px pour ne pas décaler tous les espacements Tailwind.</p>
+  </div>
+</section>
+
+<section class="band" id="composants">
+  <div class="wrap">
+    <h2>Composants : une brique, une seule écriture</h2>
+    <p class="lead">Tout part de <code>src/components/ui.jsx</code>. Les pages n'écrivent plus de classes de bouton, de pastille ou de tableau à la main.</p>
+    <div class="comp">
+      <div class="spec"><h3>Bouton</h3><p class="note">4 variantes, 2 tailles. Remplace les 5 copies faites à la main (Seuils, Appeler, Annonces, Admin, Login).</p>
+        <div class="row"><span class="btn p">Prendre en charge</span><span class="btn s">Exporter</span><span class="btn g">Toutes les alertes</span><span class="btn d">Désactiver</span></div>
+        <div class="row" style="margin-top:10px"><span class="btn p sm">Ouvrir la fiche</span><span class="btn s sm">Annuler</span></div></div>
+      <div class="spec"><h3>Pastille d'état</h3><p class="note">Pour les tableaux et les listes. Toujours un mot avec la couleur. Le point seul (<code>Etat</code>) reste pour les lignes denses.</p>
+        <div class="row"><span class="pill crit">Critique</span><span class="pill veil">À surveiller</span><span class="pill ok">Normale</span><span class="pill inc">Sans mesure</span></div>
+        <div class="row" style="margin-top:12px"><span class="etat" style="color:var(--crit)">Critique</span><span class="etat" style="color:var(--veil)">À surveiller</span><span class="etat" style="color:var(--a-doux)">Normale</span></div></div>
+      <div class="spec"><h3>Chiffre clé</h3><p class="note">Icône, valeur, libellé, variation. L'anneau n'apparaît que si le chiffre est une proportion.</p><div class="kpis" id="kpi-demo"></div></div>
+      <div class="spec"><h3>En-tête de carte avec filtres</h3><p class="note">Titre à gauche ; filtres puis Exporter à droite. Passe à la ligne sur mobile.</p>
+        <div class="ch" style="padding:0"><h5>Tension, 7 derniers jours</h5><div class="filt"><span class="sel">7 jours</span><span class="sel">Toutes les communes</span><span class="btn p sm">Exporter</span></div></div></div>
+      <div class="spec"><h3>Onglets</h3><p class="note">Soulignés pour naviguer dans une page ; en segments pour basculer une vue dans une carte.</p>
+        <div class="tabs" style="padding:0;background:none"><span class="on">Vue d'ensemble</span><span>Tension</span><span>Glycémie</span><span>Liaisons</span></div>
+        <div class="row" style="margin-top:14px"><span style="display:inline-flex;border:1px solid var(--a-ligne);border-radius:8px;padding:2px;font-size:14px"><span style="background:#eef1f5;border-radius:6px;padding:4px 12px;font-weight:500">En cours (7)</span><span style="padding:4px 12px;color:var(--a-doux)">Historique</span></span></div></div>
+      <div class="spec"><h3>Annonce d'alerte</h3><p class="note">Seul élément flottant, seule ombre forte du système.</p>
+        <div class="toast"><b>Koffi AGBO</b><p>Tension très élevée : 192/118 mmHg</p><small>Allada, à l'instant</small><span class="btn p sm" style="width:100%;justify-content:center">Ouvrir la fiche</span></div></div>
+    </div>
+    <p class="small">Noms et mesures : données d'exemple.</p>
+  </div>
+</section>
+
+<section class="band" id="graphiques">
+  <div class="wrap two" style="align-items:start">
+    <div>
+      <h2>Graphiques : les seuils se voient, l'échelle ne ment pas</h2>
+      <div class="rules">
+        <p>Axe vertical linéaire, toujours. Le graphique « Discharge summary » de la référence enchaîne 2000, 1500, 1000, 500, 200, 100, 50, 10 : les écarts y sont faux.</p>
+        <p>Les seuils du patient sont des bandes pâles derrière la courbe, nommées sur le bord.</p>
+        <p>La courbe reste neutre (bleu clair) ; seuls les points hors seuil prennent la couleur d'état et leur valeur.</p>
+        <p>Les couleurs des graphiques viennent des mêmes variables que l'interface : plus de <code>#ece9e1</code> ou <code>#7d93c4</code> en dur dans Recharts.</p>
+      </div>
+    </div>
+    <div class="spec" style="padding:16px 18px">
+      <div class="ch" style="padding:0 0 8px"><h5>Systolique, 14 derniers jours</h5><span class="u" style="font-size:13.5px;color:var(--a-doux)">mmHg</span></div>
+      <svg class="chart" id="chart" role="img" aria-label="Exemple de courbe de tension avec bandes de seuil"></svg>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="migration">
+  <div class="wrap">
+    <h2>Migration en cinq étapes, sans figer l'app</h2>
+    <p class="lead">Chaque étape se livre seule ; l'app reste utilisable entre deux. Durées estimées.</p>
+    <div class="steps" id="steps"></div>
+    <h3 style="margin-top:32px">Étape 1, le bloc <code>@theme</code> proposé</h3>
+    <button class="cp" id="copy">Copier</button>
+    <pre id="code"></pre>
+  </div>
+</section>
+
+<section class="band" id="decisions">
+  <div class="wrap">
+    <h2>Ce que je te demande de trancher</h2>
+    <p class="lead">Ma recommandation est en bleu sous chaque question.</p>
+    <div class="dec" id="dec"></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id)
+const ic = (d, s = 17, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const I = {
+  home: '<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/>',
+  bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M8 16v-5M13 16V8M18 16v-9"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>',
+  pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/>',
+  off: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  dl: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'
+}
+const ring = (pct, col) => { const r = 19, c = 2 * Math.PI * r; return `<svg class="ring" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${r}" fill="none" stroke="#eef1f5" stroke-width="5"/><circle cx="24" cy="24" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * pct} ${c}" transform="rotate(-90 24 24)"/><text x="24" y="28" text-anchor="middle" font-size="11" font-weight="600" fill="#18212f">${Math.round(pct * 100)}%</text></svg>` }
+
+const KPI = [
+  ['alert', 'var(--crit)', 'var(--critp)', '2', 'Critiques', '+1 depuis hier', 'var(--crit)'],
+  ['pulse', 'var(--veil)', 'var(--veilp)', '5', 'À surveiller', '−2 depuis hier', 'var(--ok)'],
+  ['check', 'var(--ok)', 'var(--okp)', '41', 'Sans alerte', 'sur 48 suivis', ''],
+  ['wifi', 'var(--p)', 'var(--pp)', '38', 'En liaison', 'moins de 15 min', '', 38 / 48],
+  ['off', 'var(--a-doux)', '#eef1f5', '4', 'Sans nouvelles', 'depuis plus de 24 h', '']
+]
+const kpi = k => `<div class="kpi"><div><span class="ic" style="background:${k[2]}">${ic(I[k[0]], 16, k[1])}</span><div class="v" ${k[0] === 'alert' ? 'style="color:var(--crit)"' : ''}>${k[3]}</div><div class="l">${k[4]}</div><div class="d" ${k[6] ? `style="color:${k[6]}"` : ''}>${k[5]}</div></div>${k[7] ? ring(k[7], 'var(--p)') : ''}</div>`
+
+const ROWS = [
+  ['Afiavi DOSSOU', 'Ouidah', 'Tension', '194/121', 'mmHg', 'crit', 'Critique', '12 min'],
+  ['Koffi AGBO', 'Allada', 'Tension', '182/112', 'mmHg', 'crit', 'Critique', '35 min'],
+  ['Rachidatou SALIFOU', 'Abomey-Calavi', 'Glycémie', '1,92', 'g/L', 'veil', 'À surveiller', '1 h'],
+  ['Mathieu HOUNKPÈ', 'Zè', 'Tension', '167/98', 'mmHg', 'veil', 'À surveiller', '2 h'],
+  ['Euphrasie AKPOVI', 'Toffo', 'Glycémie', '0,78', 'g/L', 'veil', 'À surveiller', '3 h']
+]
+const NAV = [['home', 'Tableau de bord', 1], ['bell', 'Alertes', 0, 7], ['users', 'Patients'], ['map', 'Carte'], ['chart', 'Rapports']]
+
+$('shot').innerHTML = `<div class="app" aria-label="Maquette du tableau de bord">
+  <aside class="side"><div class="logo"><i>${ic(I.pulse, 16, '#fff')}</i><span><b>STOP-MNT</b><small>Suivi des patients</small></span></div>
+    ${NAV.map(n => `<div class="nav ${n[2] ? 'on' : ''}">${ic(I[n[0]])}${n[1]}${n[3] ? `<span class="n">${n[3]}</span>` : ''}</div>`).join('')}
+    <div style="margin-top:auto" class="nav">${ic(I.server)}État du système</div></aside>
+  <div class="main">
+    <div class="bar"><h4>Tableau de bord</h4><div class="who"><span><b>Dr A. HOUNSOU</b>Médecin, Atlantique</span><i class="av">AH</i></div></div>
+    <div class="tabs"><span class="on">Vue d'ensemble</span><span>Tension</span><span>Glycémie</span><span>Liaisons</span></div>
+    <div class="body">
+      <div class="kpis">${KPI.map(kpi).join('')}</div>
+      <div class="card"><div class="ch"><h5>Alertes en cours</h5><div class="filt"><span class="sel">24 h</span><span class="sel">Toutes les communes</span><span class="btn p sm">${ic(I.dl, 14)}Exporter</span></div></div>
+        <div class="scroll"><table class="t"><thead><tr><th>Patient</th><th>Commune</th><th>Mesure</th><th>Niveau</th><th>Depuis</th><th></th></tr></thead><tbody>
+        ${ROWS.map(r => `<tr><td><b style="font-weight:500">${r[0]}</b></td><td>${r[1]}</td><td>${r[2]} <span class="num">${r[3]}</span> <span class="u">${r[4]}</span></td><td><span class="pill ${r[5]}">${r[6]}</span></td><td class="u">${r[7]}</td><td><span class="btn s sm">Prendre en charge</span></td></tr>`).join('')}
+        </tbody></table></div>
+        <div class="foot"><span>Affichage de 1 à 5 sur 7 alertes</span><span class="pg"><span>Préc.</span><span class="on">1</span><span>2</span><span>Suiv.</span></span></div></div>
+    </div>
+  </div></div>`
+$('kpi-demo').innerHTML = [KPI[0], KPI[3]].map(kpi).join('')
+
+const FIGS = [['12', 'tailles de texte arbitraires', ', de 10,5 à 21 px, dont 13, 13,5, 14 et 14,5 px côte à côte'],
+  ['21', 'couleurs hexadécimales en dur', ' dans les .jsx, hors des jetons (#002a85 six fois pour le survol)'],
+  ['5', 'boutons recopiés à la main', ' au lieu du composant Bouton'],
+  ['2', 'sources pour les couleurs d\'état', ' : index.css et metier.js ne disent pas la même chose (#8f5b00 contre #c98a12)'],
+  ['5', 'classes Tailwind par défaut', ' (blue-600, red-50, gray-600) qui échappent à la charte, dans App et Login']]
+$('figs').innerHTML = FIGS.map(f => `<div class="fig"><b>${f[0]}</b><p><strong>${f[1]}</strong>${f[2]}</p></div>`).join('')
+
+const KEEP = [['Une carte, un titre, ses filtres', 'Titre à gauche ; période, commune puis Exporter à droite, toujours dans cet ordre.'],
+  ['Une rangée de chiffres clés en tête', 'Icône, valeur, libellé et variation depuis hier, au lieu de chiffres nus.'],
+  ['Des onglets sous le titre', 'Vue d\'ensemble, Tension, Glycémie, Liaisons : on navigue dans la page sans changer d\'écran.'],
+  ['L\'élément de menu actif en plein', 'Fond de la couleur principale, texte blanc : on sait où on est d\'un coup d\'œil.'],
+  ['Des tableaux aérés', 'En-tête teinté, lignes de 52 px, pagination « 1 à 8 sur 120 ».'],
+  ['Des pastilles d\'état teintées', 'Fond pâle, bordure, point et mot, comme Cured, Died, Defaulted.']]
+const DROP = [['La couleur sarcelle, le nom, le logo', 'C\'est l\'identité de HealthLoop. STOP-MNT partage déjà le bleu IFRI avec les diapositives, la vue en direct et la console.'],
+  ['Le texte à 10 ou 11 px', 'Légendes et en-têtes y sont trop petits pour une lecture en consultation. Plancher : 12,5 px.'],
+  ['L\'axe vertical non linéaire', 'Le graphique « Discharge summary » déforme les écarts entre les courbes.'],
+  ['Un anneau sur chaque chiffre', 'Décoratif quand la valeur n\'est pas une proportion. On le garde pour « En liaison, 38 sur 48 ».'],
+  ['Le donut à deux valeurs', 'Pour hommes et femmes, une barre partagée se lit plus vite.']]
+const li = x => `<li><b>${x[0]}</b><span>${x[1]}</span></li>`
+$('keep').innerHTML = KEEP.map(li).join(''); $('drop').innerHTML = DROP.map(li).join('')
+
+const DIR = { a: ['#0033a0', '#002a85', '#eef2fb', 'Bleu IFRI'], b: ['#0b7d74', '#08665f', '#e6f3f1', 'Sarcelle'] }
+const swatch = s => `<div class="s"><i style="background:${s[1]}"></i><div><b>${s[0]}</b><code>${s[2]}</code><p>${s[3]}</p></div></div>`
+const base = d => [['primaire', 'var(--p)', `--color-primaire ${DIR[d][0]}`, 'Actions, menu actif, liens'],
+  ['primaire-fonce', 'var(--ph)', `--color-primaire-fonce ${DIR[d][1]}`, 'Survol des boutons'],
+  ['primaire-pale', 'var(--pp)', `--color-primaire-pale ${DIR[d][2]}`, 'Fonds de sélection'],
+  ['orange', 'var(--or)', '--color-orange #d66822', 'Marque et LoRaWAN, rien d\'autre'],
+  ['encre', 'var(--a-encre)', '--color-encre #18212f', 'Texte principal'],
+  ['doux', 'var(--a-doux)', '--color-doux #5b6676', 'Texte secondaire, 5,8:1 sur blanc'],
+  ['ligne', 'var(--a-ligne)', '--color-ligne #e3e8ef', 'Bordures de carte et de ligne'],
+  ['fond', 'var(--a-fond)', '--color-fond #f4f6f9', 'Fond de l\'application']]
+const ETAT = [['critique', 'var(--crit)', '#b3161b · pâle #fdeceb', 'Seuil critique dépassé'],
+  ['surveiller', 'var(--veild)', 'texte #8f5b00 · point #c98a12', 'Seuil d\'alerte dépassé'],
+  ['normal', 'var(--ok)', '#1d7a50 · pâle #e6f4ed', 'Dans les seuils'],
+  ['inconnu', 'var(--inc)', '#98a1ae', 'Sans mesure, jamais vu']]
+$('sw-etat').innerHTML = ETAT.map(swatch).join('')
+
+const TYPES = [['chiffre', '28 / 1,1 · 600', '48 patients suivis', 'font-size:28px;font-weight:600;line-height:1.1'],
+  ['titre-page', '22 / 1,2 · 600', 'Tableau de bord', 'font-size:22px;font-weight:600'],
+  ['titre-carte', '16 / 1,3 · 600', 'Alertes en cours', 'font-size:16px;font-weight:600'],
+  ['corps', '14,5 / 1,5 · 400', 'Tension 182/112 mmHg, mesurée à Allada.', 'font-size:14.5px'],
+  ['aide', '13,5 / 1,45 · 400', 'il y a 35 min, transmise en différé', 'font-size:13.5px;color:var(--a-doux)'],
+  ['legende', '12,5 / 1,4 · 500', 'Axes, compteurs, badges de menu', 'font-size:12.5px;font-weight:500;color:var(--a-doux)']]
+$('types').innerHTML = TYPES.map(t => `<div class="ty"><div><code>text-${t[0]}</code><small>${t[1]}</small></div><div style="${t[3]}">${t[2]}</div></div>`).join('')
+
+const STEPS = [['Jetons', 'Réécrire le @theme de src/index.css (couleurs, tailles, rayons, ombres). ETATS et LIAISON dans metier.js pointent sur var(--color-…). Rien ne bouge à l\'écran sauf les neutres.', '½ jour'],
+  ['Briques', 'Dans ui.jsx : Bouton (4 variantes), Pastille, Chiffre, Onglets, BarreFiltres, Tableau avec Pagination, Champ et Liste déroulante.', '1 à 2 jours'],
+  ['Coquille', 'Layout : menu actif en plein, barre du haut avec titre et soignant, compteur d\'alertes en pastille.', '½ jour'],
+  ['Écrans', 'Tableau de bord, Patients, Alertes et Fiche patient d\'abord ; puis Carte, Rapports, Supervision, Admin, Profil, Login.', '3 à 4 jours'],
+  ['Garde-fou', 'Une règle de lint refuse tout #hex et tout text-[…px] dans les .jsx, pour que la dette ne revienne pas.', '½ jour']]
+$('steps').innerHTML = STEPS.map(s => `<div class="step"><b>${s[0]}</b><em>${s[2]}</em><p>${s[1]}</p></div>`).join('')
+
+const DEC = [['Couleur principale', 'Bleu IFRI, ou sarcelle comme la référence ? Le sélecteur en haut montre les deux.', 'Bleu IFRI : même identité que les diapositives et la console'],
+  ['Neutres', 'Passer du beige chaud (#f9f8f5) au gris froid (#f4f6f9) ?', 'Oui : plus net à côté du bleu'],
+  ['Filtres et export', 'Le serveur sait-il filtrer par période et commune, et sortir un CSV ? Sinon les filtres se font côté navigateur.', 'Côté navigateur d\'abord, export ensuite'],
+  ['Taille de base', 'Garder la racine à 15 px, ou passer à 16 px ? 16 px agrandit tous les espacements de 7 %.', '15 px : aucun écran ne bouge']]
+$('dec').innerHTML = DEC.map(d => `<div><b>${d[0]}</b><p>${d[1]}</p><mark>${d[2]}</mark></div>`).join('')
+
+const code = d => `@theme {
+  --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* marque (direction ${d.toUpperCase()}, ${DIR[d][3]}) */
+  --color-primaire: ${DIR[d][0]};
+  --color-primaire-fonce: ${DIR[d][1]};
+  --color-primaire-pale: ${DIR[d][2]};
+  --color-orange: #d66822;          /* marque, LoRaWAN */
+  --color-orange-pale: #fcefe4;
+
+  /* neutres */
+  --color-fond: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f8fafc;       /* en-têtes de tableau, survol */
+  --color-ligne: #e3e8ef;
+  --color-ligne-forte: #cbd3de;     /* champs, boutons secondaires */
+  --color-doux: #5b6676;
+  --color-encre: #18212f;
+
+  /* états : texte, point, fond pâle, bordure */
+  --color-grave: #b3161b;  --color-grave-pale: #fdeceb;  --color-grave-trait: #f5c2bf;
+  --color-veille: #8f5b00; --color-veille-point: #c98a12;
+  --color-veille-pale: #fdf3dc; --color-veille-trait: #f0d79a;
+  --color-ok: #1d7a50;     --color-ok-pale: #e6f4ed;     --color-ok-trait: #b7dfc9;
+  --color-inconnu: #98a1ae;
+
+  /* texte : text-chiffre, text-titre-page, ... */
+  --text-chiffre: 28px;     --text-chiffre--line-height: 1.1;
+  --text-titre-page: 22px;  --text-titre-page--line-height: 1.2;
+  --text-titre-carte: 16px; --text-titre-carte--line-height: 1.3;
+  --text-corps: 14.5px;     --text-corps--line-height: 1.5;
+  --text-aide: 13.5px;      --text-aide--line-height: 1.45;
+  --text-legende: 12.5px;   --text-legende--line-height: 1.4;
+
+  /* rayons et ombres : rounded-champ, rounded-carte, shadow-flottant */
+  --radius-champ: 8px;
+  --radius-carte: 12px;
+  --shadow-carte: 0 1px 2px rgb(16 24 40 / .05);
+  --shadow-flottant: 0 16px 40px -20px rgb(24 33 47 / .4);
+}`
+
+let dir = 'a'
+const setDir = d => {
+  dir = d; document.documentElement.dataset.dir = d
+  $('dir-a').setAttribute('aria-pressed', d === 'a'); $('dir-b').setAttribute('aria-pressed', d === 'b')
+  $('sw-base').innerHTML = base(d).map(swatch).join('')
+  $('code').textContent = code(d)
+  draw()
+}
+
+const SYS = [148, 152, 157, 151, 163, 158, 166, 171, 162, 168, 183, 176, 188, 194]
+const svg = $('chart')
+function draw() {
+  const W = svg.clientWidth || 500, H = 240, L = 36, R = 74, T = 22, B = 26
+  const lo = 120, hi = 210, x = i => L + i * (W - L - R) / (SYS.length - 1), y = v => T + (hi - v) * (H - T - B) / (hi - lo)
+  const bande = (a, b, f, t) => `<rect x="${L}" y="${y(b)}" width="${W - L - R}" height="${y(a) - y(b)}" fill="${f}"/><text x="${W - R + 8}" y="${(y(a) + y(b)) / 2 + 4}" font-size="12.5" fill="#5b6676">${t}</text>`
+  const grid = [120, 140, 160, 180, 200].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e8ef"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12.5" fill="#5b6676">${v}</text>`).join('')
+  const col = v => v >= 180 ? 'var(--crit)' : v >= 160 ? 'var(--veild)' : null
+  const pts = SYS.map((v, i) => { const c = col(v); return c ? `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>` + (v >= 180 ? `<text x="${x(i)}" y="${y(v) - 10}" text-anchor="middle" font-size="12.5" font-weight="600" fill="${c}">${v}</text>` : '') : `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#fff" stroke="#7d93c4" stroke-width="1.5"/>` }).join('')
+  const days = [0, 7, 13].map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? i === 13 ? 'end' : 'middle' : 'start'}" font-size="12.5" fill="#5b6676">${['il y a 14 j', 'il y a 7 j', 'hier'][[0, 7, 13].indexOf(i)]}</text>`).join('')
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  svg.innerHTML = bande(160, 180, 'var(--veilp)', 'À surveiller') + bande(180, hi, 'var(--critp)', 'Critique') + grid +
+    `<polyline points="${SYS.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#7d93c4" stroke-width="1.8" stroke-linejoin="round"/>` + pts + days
+}
+const ro = new ResizeObserver(draw); ro.observe(svg)
+
+$('dir-a').addEventListener('click', () => setDir('a'))
+$('dir-b').addEventListener('click', () => setDir('b'))
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(code(dir)); $('copy').textContent = 'Copié' } catch { $('copy').textContent = 'Copie refusée' }
+  setTimeout(() => $('copy').textContent = 'Copier', 1800)
+})
+setDir('a')
+}
+</script>
+</body>
+</html>

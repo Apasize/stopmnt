@@ -41,8 +41,13 @@ def envoyer(n, lieu, cote, distance, pause=2.5, dire=True, loin=False):
         noter(lieu, cote, distance, {"emis": False, "accuse": False}); sys.exit("La clé n'arrive pas à s'inscrire : passerelle éteinte ou hors de portée")
     if loin:
         rad.at("AT+DR=0")          # SF12 : le réglage qui porte le plus loin, celui du rayon calculé dans le mémoire
+    perdus = 0
     for k in range(1, n + 1):
-        r = rad.envoyer(3, b"\x00", True); noter(lieu, cote, distance, r)
+        if not rad.inscrite():      # alimentation coupée, par exemple par la mise en veille : elle ne peut plus rien envoyer
+            rad.fermer(); sys.exit("La clé a perdu son inscription : revenir près de la passerelle, appuyer sur Partir, et garder l'ordinateur allumé")
+        r = rad.envoyer(3, b"\x00", True); noter(lieu, cote, distance, r); perdus = 0 if r["accuse"] else perdus + 1
+        if perdus >= 6:
+            rad.fermer(); sys.exit(f"Aucune réponse sur {perdus} envois : trop loin ou trop d'obstacles ici. C'est un résultat, il est noté")
         if dire:
             print(f"  {k:>3}/{n}  " + (f"accusé reçu à {r['rssi']} dBm" if r["accuse"] else "pas d'accusé" if r["emis"] else "non émise"), flush=True)
         if k < n:
@@ -50,6 +55,24 @@ def envoyer(n, lieu, cote, distance, pause=2.5, dire=True, loin=False):
     if loin:
         rad.at("AT+DR=5")
     rad.fermer()
+
+
+def marche(duree=5400):
+    """Pendant qu'on s'éloigne : un envoi toutes les 8 s (moins de 1 % d'émission), et la puissance de la réponse."""
+    import pont_radio
+    rad = pont_radio.Radio()
+    if not rad.inscrite() and not rad.rejoindre():
+        sys.exit("La clé n'arrive pas à s'inscrire : se rapprocher de la passerelle")
+    f = DOSSIER / "marche.csv"; fin = time.time() + duree
+    while time.time() < fin:
+        t = time.time()
+        if not rad.inscrite():
+            rad.fermer(); sys.exit("La clé a perdu son inscription : revenir près de la passerelle et appuyer sur Partir")
+        r = rad.envoyer(3, b"\x00", True)
+        with f.open("a") as g:
+            g.write(f"{t:.1f},{int(r['accuse'])},{r['rssi'] if r['rssi'] is not None else ''}\n")
+        print("SIGNAL", r["rssi"] if r["accuse"] and r["rssi"] is not None else "rien", flush=True)
+        time.sleep(max(0, 8 - (time.time() - t)))
 
 
 def lire(f):
@@ -96,10 +119,12 @@ def portee():
     """Un point par lieu mesuré à l'extérieur, du plus proche au plus lointain."""
     g = {}
     for x in lire(CLE):
-        if x["cote"] == "dehors" and x["distance_m"].isdigit() and not x["lieu"].startswith("essai"):
+        if x["emise"] == "1" and x["cote"] == "dehors" and x["distance_m"].isdigit() and not x["lieu"].startswith("essai"):
             g.setdefault((x["lieu"], int(x["distance_m"])), []).append(x)
     l = []
     for (lieu, d), v in g.items():
+        if len(v) < 5:
+            continue
         v = v[-30:]; r = [float(x["rssi_accuse_dbm"]) for x in v if x["rssi_accuse_dbm"]]
         l.append({"lieu": lieu, "distance": d, "envois": len(v), "recus": sum(int(x["accuse"]) for x in v), "moyenne": round(st.mean(r), 1) if r else None})
     return sorted(l, key=lambda x: x["distance"])
@@ -132,6 +157,8 @@ if __name__ == "__main__":
         loin = "loin" in a[5:]; a[2] = COTE[a[2]]; n = min(int(a[4]), 10 if loin else 200); print(f"{n} trames, {a[1]}, {NOM[a[2]]}, {a[3]} m, environ {n * 5 // 60 + 1} min"); envoyer(n, a[1], a[2], str(int(a[3])), loin=loin); print(); bilan()
     elif a[0] == "bilan":
         bilan()
+    elif a[0] == "marche":
+        marche()
     elif a[0] == "veille":
         envoyer(1, "liaison fixe", "dedans", "?", dire=False)
     else:

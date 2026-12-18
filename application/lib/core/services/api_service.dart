@@ -14,10 +14,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'demo_backend.dart';
 import 'seuils.dart';
+import '../bornes_mesures.dart';
 
 class ApiService {
   // IP Tailscale du serveur — joignable depuis n'importe quel réseau.
-  // Surchargeable au build : --dart-define=API_BASE_URL=https://192.168.1.100/api/v1
+  // Surchargeable au build : --dart-define=API_BASE_URL=https://192.168.0.10/api/v1
   static const String _baseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://127.0.0.1/api/v1',
@@ -417,13 +418,34 @@ class ApiService {
     required String capteur,
     required Map<String, dynamic> mesures,
     bool deferred = false,
+    DateTime? heure,          // heure de la mesure, si elle précède l'envoi
+    bool toutOuRien = true,   // false : on écarte seulement les valeurs impossibles (lots Health Connect, montre)
   }) async {
+    // Valeurs impossibles : jamais d'alerte locale ni d'envoi pour elles.
+    final refus = <String, String>{
+      for (final e in mesures.entries)
+        if (valeurImpossible(e.key, e.value) case final m?) e.key: m
+    };
+    if (refus.isNotEmpty) {
+      if (toutOuRien) {
+        throw ApiException(statusCode: 422, message: 'Mesure refusée. ${refus.values.join(' ; ')}.');
+      }
+      debugPrint('[API] Valeurs impossibles écartées ($capteur) : ${refus.values.join(' ; ')}');
+      final tension = refus.containsKey('systolique') || refus.containsKey('diastolique');
+      mesures = {
+        for (final e in mesures.entries)
+          if (!refus.containsKey(e.key) && !(tension && (e.key == 'systolique' || e.key == 'diastolique'))) e.key: e.value
+      };
+      if (mesures.isEmpty) {
+        throw ApiException(statusCode: 422, message: 'Mesure refusée. ${refus.values.join(' ; ')}.');
+      }
+    }
     if (_modeDemo) {
       return DemoBackend.envoyerMesure(capteur, mesures, DateTime.now());
     }
     // Même identifiant et même heure si la mesure repart de la file : le serveur
     // reconnaît alors un renvoi après une réponse perdue.
-    final horodatage = DateTime.now().toUtc().toIso8601String();
+    final horodatage = (heure ?? DateTime.now()).toUtc().toIso8601String();
     final mesureId = _nouvelIdMesure();
     // Avant l'envoi : le patient est prévenu même si le réseau est coupé.
     final alerteLocale = await _prevenirSurPlace(capteur, mesures);
@@ -532,7 +554,7 @@ class ApiService {
       // Pydantic v2 — detail est une liste d'erreurs de validation
       if (detail is List && detail.isNotEmpty) {
         final first = detail.first as Map<String, dynamic>;
-        return first['msg'] as String? ?? body;
+        return (first['msg'] as String? ?? body).replaceFirst('Value error, ', '');
       }
       return json['message'] as String? ?? json['error'] as String? ?? body;
     } catch (_) {

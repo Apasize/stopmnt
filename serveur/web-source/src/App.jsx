@@ -11,6 +11,7 @@ import Rapports from "./pages/Rapports";
 import Admin from "./pages/Admin";
 
 import PatientDetail from "./pages/PatientDetail";
+import NouveauPatient from "./pages/NouveauPatient";
 import Carte from "./pages/Carte";
 import Supervision from "./pages/Supervision";
 import Profil from "./pages/Profil";
@@ -23,7 +24,7 @@ function PrivateRoute({ children, roles }) {
   if (loading)
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-bleu" />
       </div>
     );
   if (!user) return <Navigate to="/login" replace />;
@@ -53,6 +54,14 @@ function AppRoutes() {
         element={
           <PrivateRoute roles={["medecin", "admin"]}>
             <Patients />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/patients/nouveau"
+        element={
+          <PrivateRoute roles={["medecin", "admin"]}>
+            <NouveauPatient />
           </PrivateRoute>
         }
       />

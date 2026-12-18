@@ -144,7 +144,7 @@ try:
     # Limite de debit de Nginx
     with ThreadPoolExecutor(20) as p:
         cs = list(p.map(lambda i: api("GET", "/auth/me", t=tp)[0], range(300)))
-    public = sh("curl -s -m 8 -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1' https://vitrine.example.org/api/v1/auth/me")
+    public = sh("curl -s -m 8 -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1' https://votre-machine.ts.net/api/v1/auth/me")
     ok("Nginx : les rafales sont limitées, la plateforme est fermée depuis l'adresse publique", (429 in cs or 503 in cs) and public in ("421", "000"), {"public": public, **{x: cs.count(x) for x in set(cs)}})
     time.sleep(40)
     # Charge sur l'API, derriere Nginx dont la limite par client ne s'applique pas ici.

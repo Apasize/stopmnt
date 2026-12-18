@@ -344,6 +344,8 @@ main (int argc, char *argv[])
   double enbHeightM = 30.0, ueHeightM = 1.5;
   double enbTxPowerDbm = 46.0, ueTxPowerDbm = 23.0;
   double enbNoiseFigureDb = 5.0, ueNoiseFigureDb = 9.0;
+  std::string ulCqi = "srs";
+  double vegAmDb = 0.0, vegCoef = 0.2, vegFExp = 0.3, vegDExp = 0.6, freqMHz = 1800.0;
   uint32_t bandwidthRb = 50;
   uint32_t dlEarfcn = 6200, ulEarfcn = 24200;
   std::string rlcMode = "am";
@@ -372,6 +374,11 @@ main (int argc, char *argv[])
   cmd.AddValue ("refDist", "Distance de reference d0 (m)", refDistM);
   cmd.AddValue ("refLoss", "Perte a d0 (dB)", refLossDb);
   cmd.AddValue ("excessLossDb", "Perte en exces (vegetation), dB", excessLossDb);
+  cmd.AddValue ("vegAm", "Saturation de la vegetation Am (dB, 0 = aucune)", vegAmDb);
+  cmd.AddValue ("vegCoef", "Coefficient de croissance de la vegetation (dB)", vegCoef);
+  cmd.AddValue ("vegFExp", "Exposant de frequence de la croissance", vegFExp);
+  cmd.AddValue ("vegDExp", "Exposant de distance de la croissance", vegDExp);
+  cmd.AddValue ("freqMHz", "Frequence porteuse (MHz), pour la vegetation", freqMHz);
   cmd.AddValue ("shadowingSigma", "Ecart-type d'ombrage (dB)", shadowingSigma);
   cmd.AddValue ("shadowCorrDist", "Distance de decorrelation de l'ombrage (m)", shadowCorrDist);
   cmd.AddValue ("shadowSiteCorr", "Correlation de l'ombrage entre sites (0 a 1)", shadowSiteCorr);
@@ -387,6 +394,7 @@ main (int argc, char *argv[])
   cmd.AddValue ("ulEarfcn", "EARFCN montant", ulEarfcn);
   cmd.AddValue ("rlcMode", "Mode RLC : am ou um", rlcMode);
   cmd.AddValue ("srsPeriodicity", "Periodicite SRS (ms), plafonne les UE par cellule", srsPeriodicity);
+  cmd.AddValue ("ulCqi", "Mesure de la qualite montante : srs (defaut du module) ou pusch", ulCqi);
   cmd.AddValue ("hoAlgo", "Algorithme de handover : a3 ou aucun", hoAlgo);
   cmd.AddValue ("hoHysteresis", "Hysteresis de l'evenement A3 (dB)", hoHysteresisDb);
   cmd.AddValue ("hoTtt", "Time-to-trigger de l'evenement A3 (ms)", hoTttMs);
@@ -443,6 +451,8 @@ main (int argc, char *argv[])
 
   // --- LTE et propagation -----------------------------------------------------
   Config::SetDefault ("ns3::LteEnbRrc::SrsPeriodicity", UintegerValue (srsPeriodicity));
+  Config::SetDefault ("ns3::FfMacScheduler::UlCqiFilter",
+                      EnumValue (ulCqi == "pusch" ? FfMacScheduler::PUSCH_UL_CQI : FfMacScheduler::SRS_UL_CQI));
   Config::SetDefault ("ns3::LteEnbRrc::EpsBearerToRlcMapping",
                       EnumValue (rlcMode == "am" ? LteEnbRrc::RLC_AM_ALWAYS : LteEnbRrc::RLC_UM_ALWAYS));
   Config::SetDefault ("ns3::LteEnbPhy::TxPower", DoubleValue (enbTxPowerDbm));
@@ -606,8 +616,19 @@ main (int argc, char *argv[])
       excess = CreateObject<ExcessLossModel> ();
       excess->SetLoss (excessLossDb);
     }
+  // Vegetation dependante de la distance (UIT-R P.833), meme modele que le LoRa.
+  Ptr<VegetationLossModel> veg;
+  if (vegAmDb > 0.0)
+    {
+      veg = CreateObject<VegetationLossModel> ();
+      veg->Set (vegAmDb, vegCoef, freqMHz, vegFExp, vegDExp);
+    }
   for (Ptr<SpectrumChannel> ch : {lte->GetUplinkSpectrumChannel (), lte->GetDownlinkSpectrumChannel ()})
     {
+      if (veg)
+        {
+          ch->AddPropagationLossModel (veg);
+        }
       if (shadow)
         {
           ch->AddPropagationLossModel (shadow);

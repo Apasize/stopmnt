@@ -150,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 autocorrect  : false,
                 style        : Theme.of(context).textTheme.bodyLarge,
                 decoration   : const InputDecoration(
-                  hintText      : 'patient@stopmnt.bj',
+                  hintText      : 'Votre adresse e-mail',
                   prefixIcon    : Icon(Icons.mail_outline, size: 18),
                 ),
               ),
@@ -169,7 +169,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 style        : Theme.of(context).textTheme.bodyLarge,
                 onSubmitted  : (_) => _login(),
                 decoration   : InputDecoration(
-                  hintText    : '••••••••',
                   prefixIcon  : const Icon(Icons.lock_outline, size: 18),
                   suffixIcon  : IconButton(
                     icon      : Icon(

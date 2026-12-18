@@ -86,6 +86,8 @@ class AppTheme {
     inputDecorationTheme: InputDecorationTheme(
       filled            : true,
       fillColor         : AppColors.lightBg,
+      // Texte indicatif nettement plus pâle que la saisie : on ne le prend pas pour une vraie valeur.
+      hintStyle         : TextStyle(color: AppColors.lightTextMuted.withValues(alpha: 0.55), fontWeight: FontWeight.w300),
       border            : OutlineInputBorder(
         borderRadius    : BorderRadius.circular(12),
         borderSide      : const BorderSide(color: AppColors.lightBorder, width: 0.5),
@@ -147,6 +149,7 @@ class AppTheme {
     inputDecorationTheme: InputDecorationTheme(
       filled            : true,
       fillColor         : AppColors.darkCard,
+      hintStyle         : TextStyle(color: AppColors.darkTextMuted.withValues(alpha: 0.55), fontWeight: FontWeight.w300),
       border            : OutlineInputBorder(
         borderRadius    : BorderRadius.circular(12),
         borderSide      : const BorderSide(color: AppColors.darkBorder, width: 0.5),

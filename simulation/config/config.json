@@ -1687,7 +1687,7 @@
     "facteur_bruit_enb_db": 5.0,
     "facteur_bruit_ue_db": 9.0,
     "_source_puissances": "Hypotheses de 3GPP TR 36.888 (UE 23 dBm, eNodeB 46 dBm, facteurs de bruit 5 et 9 dB).",
-    "gain_antenne_enb_dbi": 17.0,
+    "gain_antenne_enb_dbi": 15.0,
     "gain_antenne_passerelle_lora_dbi": null,
     "hauteur_enb_m": null,
     "distance_inter_sites_m_par_zone": null,
@@ -1708,7 +1708,7 @@
     },
     "_commentaire_O": "Decision O (2026-10-26) : la couverture cellulaire n'est pas simulee dans ns-3, elle est calculee par bilan de liaison (analyse/bilan_cellulaire.py) avec la meme propagation et le meme ombrage par zone que le LoRa. ns-3 reste reserve a la latence, au handover et a l'energie en zone couverte.",
     "gain_antenne_terminal_dbi": 0.0,
-    "_source_gains": "Gain passerelle LoRa : voir passerelle.gain_antenne_dbi (8 dBi depuis la v6.2 ; 5 dBi auparavant, qui remplacait les 10 dBi provisoires). eNodeB 17 dBi et terminal 0 dBi : valeurs de l'auteur, a sourcer.",
+    "_source_gains": "Gain passerelle LoRa : voir passerelle.gain_antenne_dbi (8 dBi). eNodeB 15 dBi pertes de cable comprises et terminal 0 dBi : 3GPP TR 36.942 V15.0.0, tableau 4.3 (macro-cellule, rural 900 MHz et urbain 2000 MHz : 15 dBi ; urbain 900 MHz : 12 dBi) et clause 4.2.2 (UE 0 dBi), lu le 19/11/2026, PDF dans donnees/sources. Ancienne valeur 17 dBi : valeur de l'auteur non sourcee.",
     "mcl_lora_db_annonce": 157.0,
     "_commentaire_mcl_lora": "Le bilan LoRa est calcule depuis le config (puissance 14 dBm - sensibilite SF12 -142,5 dBm = 156,5 dB) ; 157 dB est la valeur annoncee (Lauridsen et al., Aalborg, VTC Spring 2017).",
     "mcl_nbiot_db": 164.0,
@@ -1726,7 +1726,7 @@
     "bande_4g_benin_mhz": 1800,
     "_source_bande_benin": "4G beninoise en bande 3 (1800 MHz) : MTN Benin (lancement novembre 2016) et be.Telecoms, devenu Celtiis (decembre 2015) ; Moov non trouve (Powertec, TechCabal). Le cas 800 MHz du bilan de liaison n'est donc qu'une perspective.",
     "mcl_2g_db": 144.0,
-    "_source_mcl_2g": "Consignes v6, point 9 : 2G a 900 MHz, MCL de 144 dB (3GPP TR 45.820, annexe B.2 ; valeur transmise par l'auteur, document non relu ici). Methode : Lauridsen et al., VTC Spring 2017.",
+    "_source_mcl_2g": "MCL GPRS de reference 144,0 dB : 3GPP TR 45.820 V13.1.0, annexe B, tableau B.2 (voie montante limitante : MS 33 dBm, BS facteur de bruit 3 dB, 180 kHz, sensibilite -106 dBm, gain de traitement 5 dB pour deux antennes de reception), lu le 19/11/2026, document dans donnees/sources. A comparer : 3GPP TR 36.888, tableau 5.2.1.2-1, GSM/EGPRS 139,4 dB avec MS 29 dBm et facteur de bruit 5 dB.",
     "bande_2g_benin_mhz": 900,
     "module_cat1_repli_2g": {
       "modele": "Quectel EG915U-EU",
@@ -2279,6 +2279,13 @@
       "facteur_rayon": 1.0,
       "_source_facteur_rayon": "Rayon de couverture d'une maille : rayon de dimensionnement d'une passerelle seule (95 %). Le rayon du placement (espacement / racine de 3) suppose plusieurs passerelles voisines et n'est pas valable pour une passerelle isolee. Variante optimiste : scenario rayon_diversite.",
       "capacite_recap_par_zone": {
+        "urbain_dense": 1807,
+        "peri_urbain": 1751,
+        "rural_degage": 1677,
+        "rural_arbore": 1726,
+        "lacustre": 1284
+      },
+      "capacite_recap_par_zone_v4_11": {
         "urbain_dense": 2003,
         "peri_urbain": 1781,
         "rural_degage": 1720,
@@ -2286,7 +2293,10 @@
         "lacustre": 1591
       },
       "_source_capacite": "Capacites du mode a recapitulatif (simulation ns-3, 10 repetitions, 8 dBi, 6 jours ; voir _source_capacite_8dbi). Une passerelle plus chargee est doublee sur place, au cout d'une passerelle.",
-      "_source_capacite_8dbi": "Capacites du mode a recapitulatif a 8 dBi, 10 repetitions, 6 jours simules, 72 h exclues : final/capacite_recap_8dbi/capacite_production.csv (delai des accuses d'alerte). Remplace les valeurs a 5 dBi."
+      "_source_capacite_8dbi": "Capacites du mode a recapitulatif a 8 dBi, 10 repetitions, 6 jours simules, 72 h exclues : final/capacite_recap_8dbi/capacite_production.csv (delai des accuses d'alerte). Remplace les valeurs a 5 dBi.",
+      "_source_capacite_6octets": "Mise a jour du 01/12/2026 (accord de l'auteur) : capacites du recapitulatif en comptant ses 6 octets descendants, 350 repetitions du 30/11 (resultats/production/final/capacite_recap_8dbi_6octets/), critere p95 du delai des accuses d'alerte <= 60 s. Anciennes valeurs (accuse vide, 4/11) gardees dans capacite_recap_par_zone_v4_11. Sans effet sur le cout : la passerelle la plus chargee de l'optimum porte 664 patients, sous 1 284.",
+      "forfait_global_fcfa_par_an": 10000000,
+      "_source_forfait_global": "Forfait global annuel de la convention operateur retenu dans l'optimisation : 10 millions de FCFA, valeur prise dans le balayage cout.convention.f_global_fcfa_par_an (HYPOTHESE, aucun tarif publie). Ajoute aux deux solutions, sans effet sur le classement. Etait ecrit en dur dans analyse/optimisation_cout.py jusqu'au 01/12/2026."
     }
   },
   "_decisions_v6_1": {

@@ -131,10 +131,12 @@ def couts(cfg, comp, j, fr, fl=None, fpub=None, mult_g=1.0, s=0.0):
     return out, tel
 
 
-def resoudre(pts, Ri, n, c_L, c_C, g, lim, fils, gap=0.001, k=1, rho=0.0, depart=None):
+def resoudre(pts, Ri, n, c_L, c_C, g, lim, fils, gap=0.001, k=1, rho=0.0, depart=None, perte_max=1.0):
     """k : passerelles ouvertes exigees a portee de toute maille servie en LoRaWAN (1 par defaut).
     rho : part minimale des patients servis en LoRaWAN qui doivent voir au moins deux passerelles ouvertes
-    a portee, et garder donc le service si l'une tombe en panne (0 : pas d'exigence de robustesse)."""
+    a portee, et garder donc le service si l'une tombe en panne (0 : pas d'exigence de robustesse).
+    perte_max : pour toute passerelle ouverte, part maximale des patients LoRaWAN a sa portee qui ne voient
+    qu'elle, donc perdent le service si elle tombe en panne (1 : pas d'exigence)."""
     m = len(n)
     arbre = cKDTree(pts)
     vois = [arbre.query_ball_point(pts[i], Ri[i]) for i in range(m)]
@@ -143,7 +145,9 @@ def resoudre(pts, Ri, n, c_L, c_C, g, lim, fils, gap=0.001, k=1, rho=0.0, depart
     h.setOptionValue("time_limit", float(lim))
     h.setOptionValue("threads", int(fils))
     h.setOptionValue("mip_rel_gap", float(gap))
-    rob = rho > 0
+    if os.environ.get("HEUR"):
+        h.setOptionValue("mip_heuristic_effort", float(os.environ["HEUR"]))
+    rob = rho > 0 or perte_max < 1
     entier_z = rob or k > 1  # z continu n'est exact qu'en couverture simple
     nc = (3 if rob else 2) * m
     lp = highspy.HighsLp()
@@ -171,6 +175,19 @@ def resoudre(pts, Ri, n, c_L, c_C, g, lim, fils, gap=0.001, k=1, rho=0.0, depart
         for i in range(m):  # rho * somme n_i z_i <= somme n_i w_i
             idx += [m + i, 2 * m + i]; val += [float(rho * n[i]), float(-n[i])]
         starts.append(len(idx)); hi.append(0.0)
+    if perte_max < 1:
+        couverts = [[] for _ in range(m)]
+        for i in range(m):
+            for j in vois[i]:
+                couverts[j].append(i)
+        for j in range(m):  # si y_j = 1 : somme n_i (z_i - w_i) <= perte_max * somme n_i z_i sur les mailles a portee de j
+            if not couverts[j]:
+                continue
+            M = float(sum(n[i] for i in couverts[j]) * (1 - perte_max))
+            for i in couverts[j]:
+                idx += [m + i, 2 * m + i]; val += [float(n[i] * (1 - perte_max)), float(-n[i])]
+            idx.append(j); val.append(M)
+            starts.append(len(idx)); hi.append(M)
     lp.num_row_ = len(hi)
     lp.row_lower_ = np.full(len(hi), -highspy.kHighsInf)
     lp.row_upper_ = np.array(hi)
@@ -226,12 +243,12 @@ def un(t):
     comp = V.composantes(cfg, prod, a.placement, float(cfg["trafic"]["messages_par_jour_cible"]), sc["fraction"])[niv]
     cu, tel = couts(cfg0, comp, j, sc["fraction"], sc.get("fl"), None, sc.get("mult_g", 1.0), sc.get("s", 0.0))
     fc = float(C["fcfa_par_eur"])
-    F = 10e6 / fc
+    F = float(C["optimisation"]["forfait_global_fcfa_par_an"]) / fc
     gv = next(iter(cu.values()))["g"]
     n = W * sc["fraction"] * 100 * (1 - sc.get("s", 0.0))
     cL = np.array([cu[c]["cL"] for c in COM]); cC = np.array([cu[c]["cC"] for c in COM])
     pts = np.stack([X, Y], 1)
-    y, z, obj, borne, statut, part_double = resoudre(pts, Ri, n, cL, cC, gv, a.limite, a.fils, a.gap, getattr(a, "couverture", 1), getattr(a, "robustesse", 0.0), depart(a, len(n)))
+    y, z, obj, borne, statut, part_double = resoudre(pts, Ri, n, cL, cC, gv, a.limite, a.fils, a.gap, getattr(a, "couverture", 1), getattr(a, "robustesse", 0.0), depart(a, len(n)), getattr(a, "perte_max", 1.0))
     Ntot = float(W.sum() * sc["fraction"] * 100)
     lns = next(iter(cu.values()))["lns"]
     nb_ph = Ntot * sc.get("s", 0.0)
@@ -251,7 +268,7 @@ def un(t):
              "cout_keur_an": round(total / 1000, 1), "eur_patient_an": round(total / Ntot, 2),
              "borne_inf_eur_patient_an": round((borne + F + lns + nb_ph * tel) / Ntot, 2),
              "passerelles": int(y.sum()) + sup, "doublees_capacite": sup, "part_patients_lora": round(float(n[z].sum() / n.sum()), 3),
-             "charge_max_passerelle": round(float(charges.max())), "statut": statut, "robustesse_exigee": getattr(a, "robustesse", 0.0), "part_lora_double_couverte": round(part_double, 3),
+             "charge_max_passerelle": round(float(charges.max())), "statut": statut, "robustesse_exigee": getattr(a, "robustesse", 0.0), "perte_max_par_panne": getattr(a, "perte_max", 1.0), "part_lora_double_couverte": round(part_double, 3),
              "tout_cellulaire_eur": round(tout_cell / Ntot, 2), "couverture_complete_lora_eur": round(ref / Ntot, 2),
              "choix_commune_eur": round(ch_com / Ntot, 2)}
     com = []
@@ -285,6 +302,7 @@ def main():
     ap.add_argument("--depart", default=None, help="fichier de mailles (lora, site) servant de solution de depart")
     ap.add_argument("--robustesse", type=float, default=0.0, help="part minimale des patients LoRaWAN a portee de deux passerelles ouvertes")
     ap.add_argument("--couverture", type=int, default=None, help="passerelles exigees a portee d'une maille LoRaWAN (defaut : cout.optimisation.couverture_minimale)")
+    ap.add_argument("--perte-max", type=float, default=1.0, help="part maximale des patients d'une passerelle perdus si elle tombe en panne")
     a = ap.parse_args()
     cfg = json.load(open(a.config, encoding="utf-8"))
     op = cfg["cout"]["optimisation"]

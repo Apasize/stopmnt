@@ -154,6 +154,9 @@ class DemoBackend {
       'message'     : message,
       'timestamp'   : quand.toUtc().toIso8601String(),
       'acquittee'   : false,
+      // Les alertes critiques de plus d'un jour ont été vues par un médecin.
+      if (niveau == 'critique' && DateTime.now().difference(quand).inHours > 24)
+        'vue_le'    : quand.add(const Duration(hours: 2)).toUtc().toIso8601String(),
     };
     _alertes.add(a);
     return a;

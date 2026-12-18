@@ -255,14 +255,14 @@ class _DossierMedical extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Row(
             children: [
-              Text(
+              Expanded(child: Text(
                 'Dossier médical',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12, fontWeight: FontWeight.w500,
                   color: mutedColor, letterSpacing: 0.3,
                 ),
-              ),
-              const Spacer(),
+              )),
               GestureDetector(
                 onTap: () => _ouvrir(context),
                 child: Container(
@@ -273,6 +273,7 @@ class _DossierMedical extends StatelessWidget {
                     border      : Border.all(color: AppColors.blue.withValues(alpha: 0.2)),
                   ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         profil.aDonnees ? Icons.edit_outlined : Icons.add,
@@ -438,9 +439,9 @@ class _DossierRempli extends StatelessWidget {
           children: [
             const Icon(Icons.water_drop_outlined, size: 16, color: AppColors.red),
             const SizedBox(width: 12),
-            Text('Groupe sanguin',
-                style: TextStyle(fontSize: 13, color: textColor)),
-            const Spacer(),
+            Expanded(child: Text('Groupe sanguin',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: textColor))),
             Container(
               padding   : const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
@@ -974,12 +975,13 @@ class _InfoItem extends StatelessWidget {
         children: [
           Icon(icon, size: 17, color: mutedColor),
           const SizedBox(width: 12),
-          Text(label, style: TextStyle(fontSize: 13, color: textColor)),
-          const Spacer(),
-          Text(value,
+          Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: textColor))),
+          const SizedBox(width: 12),
+          Flexible(child: Text(value,
+              textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 13, color: mutedColor, fontWeight: FontWeight.w500,
-              )),
+              ))),
         ],
       ),
     );

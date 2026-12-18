@@ -9,6 +9,8 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../services/api_service.dart';
+import '../services/mesures_fraiches.dart';
+import '../services/pas_du_jour.dart';
 
 enum ModeBle { reel, simulation }
 
@@ -112,6 +114,10 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
   Timer?  _simTimer;
   Timer?  _envoyerTimer;     // envoi simulation
   Timer?  _envoyerTimerBle;  // envoi BLE réel
+  final MesuresFraiches _fraiches = MesuresFraiches();   // reçues, pas encore envoyées
+  int     _toursSansMesure = 0;
+  final PasDuJour _compteur = PasDuJour();
+  DateTime? _initLe;         // fin de la découverte : l'historique qui suit n'est pas une mesure neuve
   int     _nbEnvoyesBle = 0;
   final   _rand = Random();
 
@@ -227,7 +233,7 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
 
       notifyListeners();
-    });
+    }, onError: (_) { _btActif = false; });
   }
 
   Future<bool> _demanderPermissions() async {
@@ -454,6 +460,7 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
         // Nettoyer abonnements et timer devenus invalides
         for (final s in _notifySubs) { s.cancel(); }
         _notifySubs.clear();
+        _fraiches.vider();
         _envoyerTimerBle?.cancel();
         _envoyerTimerBle = null;
         _daFitEcriture  = null;
@@ -487,6 +494,7 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
     _servicesDetectes = [];
     _protocole        = ProtocoleDetecte.aucun;
     _paquetsBruts.clear();
+    _initLe           = DateTime.now();
 
     try {
       final services = await device.discoverServices();
@@ -519,6 +527,7 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
               c.onValueReceived.listen((value) {
                 if (value.length > 1) {
                   _fc = value[1].toDouble();
+                  if (_fc! > 0) _fraiches.recevoir('fc', _fc!.round());
                   notifyListeners();
                 }
               });
@@ -545,6 +554,7 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
               c.onValueReceived.listen((value) {
                 if (value.length > 1) {
                   _spo2 = value[1].toDouble();
+                  if (_spo2! > 0) _fraiches.recevoir('spo2', _spo2!.round());
                   notifyListeners();
                 }
               });
@@ -609,8 +619,8 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
                   // Tenter décodage
                   final sante = _decoderDaFit(value);
                   if (sante != null) {
-                    if (sante.fc   != null) { _fc   = sante.fc;   _donneesCachees = false; }
-                    if (sante.spo2 != null) { _spo2 = sante.spo2; _donneesCachees = false; }
+                    if (sante.fc   != null) { _fc   = sante.fc;   _donneesCachees = false; _fraiches.recevoir('fc', sante.fc!.round()); }
+                    if (sante.spo2 != null) { _spo2 = sante.spo2; _donneesCachees = false; if (sante.neuve) _fraiches.recevoir('spo2', sante.spo2!.round()); }
                   }
                   // Tenter batterie depuis Da Fit
                   final batt = _extraireBatterieDaFit(value);
@@ -709,6 +719,9 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
       debugPrint('[STOPMNT] Pas de canal écriture — init skipped');
       return;
     }
+    _initLe = DateTime.now();
+    _compteur.reprendre(await _storage.read(key: 'ble_pas_du_jour'));
+    _pas = _compteur.total() ?? _pas;
     debugPrint('[STOPMNT] Init Da Fit (token=${_tokenAppairage ?? 'absent'})');
 
     // ── Bind/auth avec le token d'appairage ──────────────
@@ -740,15 +753,23 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
     // Démarrer l'envoi périodique des mesures BLE réelles au serveur
     _envoyerTimerBle?.cancel();
     _envoyerTimerBle = Timer.periodic(const Duration(seconds: 30), (_) async {
-      if (!_connecte || (_fc == null && _spo2 == null)) return;
+      if (!_connecte) return;
+      final neuf = _fraiches.prendre();
+      if (neuf == null) {
+        // Rien de neuf : on n'envoie rien, et on redemande une mesure toutes les deux minutes.
+        if (++_toursSansMesure % 4 == 0) await demanderFcDaFit();
+        return;
+      }
+      _toursSansMesure = 0;
       try {
-        final mesures = <String, dynamic>{};
-        if (_fc   != null) mesures['fc']   = _fc!.round();
-        if (_spo2 != null) mesures['spo2'] = _spo2!.round();
-        if (_pas  != null) mesures['pas']  = _pas;
+        final mesures = <String, dynamic>{...neuf.valeurs};
+        final pas = _compteur.total();
+        if (pas != null) mesures['pas'] = pas;
         final r = await ApiService.envoyerMesure(
           capteur: _dispositif?.platformName ?? 'smartwatch',
           mesures: mesures,
+          heure  : neuf.heure,
+          toutOuRien: false,
         );
         if (r['differe'] != true) _nbEnvoyesBle++;
         notifyListeners();
@@ -931,8 +952,7 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
   //
   // Protocole confirmé :
   //   E5 11 00 XX      → FC temps réel 1 Hz, XX bpm (flux continu)
-  //   F7 03 [ts6] XX   → FC ponctuelle, byte[8] = bpm (flèche bas sur watch)
-  //   F7 04 [ts6] XX   → FC pic/haute, byte[8] = bpm (flèche haut sur watch) — PAS SpO2
+  //   F7 03, F7 04     → résumé du pouls de la journée (max, min, moyenne), ignoré
   //   34 11            → déclenchement mesure SpO2 (pas de valeur)
   //   34 00 00 XX      → SpO2 = XX% (ex: 62h = 98%)
   //   34 00 FF FF      → SpO2 mesure échouée / terminée
@@ -953,43 +973,17 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
       return null;
     }
 
-    // Type 0xF7 — paquet de mesure timestampé Oraimo Watch 2R
-    // Format : [F7, sous-type, year_hi, year_lo, mois, jour, heure, min, valeur]
-    // 0x03 = FC courante (flèche bas), 0x04 = FC pic (flèche haut) — les deux sont des bpm
-    if (type == 0xF7 && octets.length >= 9) {
-      final subType = octets[1];
-      final valeur  = octets[8];
-      if ((subType == 0x03 || subType == 0x04) && valeur > 30 && valeur < 250) {
-        final label = subType == 0x03 ? 'FC courante' : 'FC pic';
-        debugPrint('[STOPMNT] $label (0xF7/$subType): $valeur bpm');
-        // Les deux sous-types sont des FC — on stocke dans _fc
-        return _DonneesProto(fc: valeur.toDouble());
-      }
-      return null;
-    }
+    // Type 0xF7 — résumé du pouls de la journée, pas une mesure : [F7, 04, date et heure, max, min, moyenne].
+    // Vérifié le 14/12/2026 : 85, 53, 74 pour un historique 76, 72, 85, 83, 53, 80. Ne jamais l'envoyer comme pouls actuel.
+    if (type == 0xF7) return null;
 
-    // Type 0xB1 — pas temps réel (cumul depuis début de l'heure courante, ~1 s)
-    // IMPORTANT : B1 repart à 0 à chaque nouvelle heure — on n'écrase _pas
-    // que si la valeur augmente, pour éviter la régression au changement d'heure
-    // ou après une reconnexion avant que 58 FB (total journalier) n'arrive.
-    if (type == 0xB1 && octets.length >= 9) {
-      final pas = octets[7] | (octets[8] << 8);
-      if (pas > 0 && (_pas == null || pas > _pas!)) {
-        debugPrint('[STOPMNT] Pas temps réel (0xB1): $pas');
-        _pas = pas;
+    // Types 0xB1 et 0x58 FB — pas, heure par heure (voir PasDuJour)
+    if (type == 0xB1 || (type == 0x58 && octets.length > 1 && octets[1] == 0xFB)) {
+      if (_compteur.lire(octets)) {
+        _pas = _compteur.total();
         _donneesCachees = false;
-      }
-      return null;
-    }
-
-    // Type 0x58 FB — résumé activité journalière (service 56FF/34F2)
-    // Total du jour depuis minuit — source autoritaire, écrase toujours B1.
-    if (type == 0x58 && octets.length >= 20 && octets[1] == 0xFB) {
-      final pas = octets[18] | (octets[19] << 8);
-      if (pas > 0) {
-        debugPrint('[STOPMNT] Pas résumé activité (0x58 FB): $pas');
-        _pas = pas;
-        _donneesCachees = false;
+        debugPrint('[STOPMNT] Pas du jour : $_pas');
+        unawaited(_storage.write(key: 'ble_pas_du_jour', value: _compteur.enTexte()));
       }
       return null;
     }
@@ -1005,7 +999,9 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
           final v = octets[i];
           if (v != 0xFF && v > 50 && v <= 100) {
             debugPrint('[STOPMNT] SpO2 historique (0x34 FA): $v%');
-            return _DonneesProto(spo2: v.toDouble());
+            // À la connexion, la montre renvoie son historique : on l'affiche sans l'envoyer comme neuf
+            final t = _initLe;
+            return _DonneesProto(spo2: v.toDouble(), neuve: t != null && DateTime.now().difference(t).inSeconds > 20);
           }
         }
         return null;
@@ -1043,6 +1039,8 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (oublierCapteur) {
       _dernierCapteurId = null;
       await _storage.delete(key: 'ble_dernier_capteur');
+      _compteur.vider();
+      await _storage.delete(key: 'ble_pas_du_jour');
     }
 
     _connexionSub?.cancel();
@@ -1211,7 +1209,8 @@ class BleProvider extends ChangeNotifier with WidgetsBindingObserver {
 class _DonneesProto {
   final double? fc;
   final double? spo2;
-  const _DonneesProto({this.fc, this.spo2});
+  final bool    neuve;     // faux : valeur d'historique, à afficher seulement
+  const _DonneesProto({this.fc, this.spo2, this.neuve = true});
 }
 
 class PaquetBrutBle {

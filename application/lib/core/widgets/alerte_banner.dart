@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/alerte.dart';
 import '../theme/app_theme.dart';
 import '../services/textes.dart';
+import '../services/notification_service.dart';
 
 class AlerteBanner extends StatefulWidget {
   final Alerte        alerte;
@@ -62,7 +63,8 @@ class _AlerteBannerState extends State<AlerteBanner>
       position: _slide,
       child: SafeArea(
         child: GestureDetector(
-          onTap: _dismiss,
+          // Toucher la bannière, c'est avoir vu l'alerte : les rappels s'arrêtent.
+          onTap: () { NotificationService.annulerRelances(); _dismiss(); },
           child: Container(
             margin    : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             padding   : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

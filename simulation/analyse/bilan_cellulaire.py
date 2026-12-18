@@ -24,6 +24,7 @@ Sortie : bilan_cellulaire.csv et un resume a l'ecran.
 """
 
 import argparse
+import copy
 import csv
 import math
 import os
@@ -77,8 +78,13 @@ def main():
             if R.perte_interieur_db(cfg, zone) > 0.0:
                 corr += R.p2109_mediane_db(f / 1000.0, cfg) - R.p2109_mediane_db(float(cfg["radio"]["frequence_mhz"]) / 1000.0, cfg)
             tol = mcl + g_site + (g_term if gains else 0.0) - corr
-            r50 = min(R.distance_pour_perte(cfg, zone, tol), dh)
-            r95 = R.distance_pour_perte(cfg, zone, tol - q * sigma)
+            # Vegetation UIT-R P.833 a la frequence de la famille (Am = A1 f^alpha,
+            # croissance c f^a d^b) : seule la vegetation lit radio.frequence_mhz
+            # dans perte_moyenne_db (correction du 19/11/2026 ; avant, vegetation a 868 MHz).
+            cfg_f = copy.deepcopy(cfg)
+            cfg_f["radio"]["frequence_mhz"] = f
+            r50 = min(R.distance_pour_perte(cfg_f, zone, tol), dh)
+            r95 = R.distance_pour_perte(cfg_f, zone, tol - q * sigma)
             r95h = min(r95, dh)
             s = r95h * math.sqrt(3)
             dens = 2.0 / (math.sqrt(3) * (s / 1000.0) ** 2) * 100.0 if s > 0 else float("inf")

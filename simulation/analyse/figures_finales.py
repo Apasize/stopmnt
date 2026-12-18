@@ -175,7 +175,7 @@ def carte(cfg, mailles, out):
             "toffo": "Toffo", "tori_bossito": "Tori-Bossito", "ze": "Zè"}
     fig, ax = plt.subplots(figsize=(8, 7.1))
     t = (d["patients"] / d["patients"].max()) ** .5
-    for v, c, lab in ((0, BLEU, "mailles servies en cellulaire"), (1, ORANGE, "mailles servies en LoRaWAN")):
+    for v, c, lab in ((0, BLEU, "mailles servies en 4G"), (1, ORANGE, "mailles servies en LoRaWAN")):
         k = d["lora"] == v
         ax.scatter(d["x_m"][k] / 1000, d["y_m"][k] / 1000, s=2 + 34 * t[k], c=c, alpha=.42, linewidths=0, label=lab)
     k = d["site"] == 1
@@ -207,7 +207,7 @@ def main():
     capacite(a.prod, a.out)
     for k, w in sorted(energie(a.prod, a.out).items()):
         print(k, [round(x, 4) for x in w])
-    accuses(os.path.join(a.prod, "final/8dbi/remontee_v6/capacite_points_production.csv"), a.out)
+    accuses("resultats/syntheses/points_remontee_v6.csv", a.out)
     with open(a.config, encoding="utf-8") as f:
         cfg = json.load(f)
     carte(cfg, os.path.join(a.prod, "final/optimisation/mailles_centre_detaille.csv"), a.out)

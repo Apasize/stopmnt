@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 import '../models/alerte.dart';
 
 class AlertesProvider extends ChangeNotifier {
@@ -51,10 +52,21 @@ class AlertesProvider extends ChangeNotifier {
         _alertesVues = nouvelles.map((a) => a.id).toSet();
         _alertes     = nouvelles;
       } else {
-        final nonVues = nouvelles
-            .where((a) => !_alertesVues.contains(a.id))
-            .toList();
+        // Une alerte déjà annoncée par le téléphone est marquée vue sans seconde annonce.
+        final nonVues = <Alerte>[];
+        for (final a in nouvelles.where((a) => !_alertesVues.contains(a.id))) {
+          if (NotificationService.dejaAnnoncee(a.estCritique, a.timestamp)) {
+            _alertesVues.add(a.id);
+          } else {
+            nonVues.add(a);
+          }
+        }
         _alertes = nouvelles;
+        // Un médecin a pris en charge l'alerte critique récente : plus de rappel au patient.
+        if (nouvelles.any((a) => a.estCritique && a.vueLe != null &&
+            DateTime.now().difference(a.timestamp.toLocal()) < const Duration(hours: 1))) {
+          NotificationService.annulerRelances();
+        }
 
         if (nonVues.isNotEmpty) {
           _nouvellesAlertes = nonVues;

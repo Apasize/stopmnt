@@ -5,16 +5,28 @@
 // fictive (tirée de façon stable parmi les mailles habitées).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import clsx from 'clsx'
 import { useSuivi } from '../contexts/SuiviContext'
-import { Card, Etat, Spinner, Titre } from '../components/ui'
+import { Card, Etat, Onglets, Spinner } from '../components/ui'
+import { couleur, cv as jeton } from '../lib/charte'
 import { COMMUNES, ilya, lireMesure, nomComplet, pluriel } from '../lib/metier'
 
-const LORA = '#df9468', G4 = '#a3b8df'
 const etatDe = p => p.critiques_ouvertes > 0 ? 'critique' : p.alertes_ouvertes > 0 ? 'alerte' : ['muet', 'jamais'].includes(p.etat) ? 'inconnu' : 'normale'
-const COULEUR = { critique: '#b3161b', alerte: '#c98a12', normale: '#232830', inconnu: '#a9a594' }
+// Jetons de src/index.css ; le canvas lit leur valeur résolue au moment du dessin
+const JETON = { critique: 'grave', alerte: 'veille-point', normale: 'encre', inconnu: 'discret' }
 const MOT = { critique: 'alerte critique', alerte: 'à surveiller', normale: 'sans alerte', inconnu: 'sans nouvelles' }
 function hacher(id) { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 } return h / 4294967296 }
+
+// Situer l'étude : le Bénin, l'Atlantique en foncé (contour du Bénin : WorldPop 2020)
+function Situer() {
+  const [j, setJ] = useState(null)
+  useEffect(() => { fetch('/localisation.json').then(r => r.json()).then(setJ).catch(() => {}) }, [])
+  if (!j) return null
+  const h = 92, k = Math.cos(9.3 * Math.PI / 180), b = j.benin, xs = b.map(p => p[0]), ys = b.map(p => p[1]), x0 = Math.min(...xs), y1 = Math.max(...ys), s = h / (y1 - Math.min(...ys)), w = (Math.max(...xs) - x0) * k * s
+  const P = l => l.map(([x, y]) => ((x - x0) * k * s).toFixed(1) + ',' + ((y1 - y) * s).toFixed(1)).join(' ')
+  return <div className="absolute left-0 top-0 z-[1] pointer-events-none flex flex-col items-center gap-0.5 text-legende text-doux" aria-label="Le Bénin, département de l'Atlantique en foncé">
+    <svg width={Math.ceil(w + 4)} height={h + 4} viewBox={`-2 -2 ${(w + 4).toFixed(1)} ${h + 4}`} aria-hidden="true">
+      <polygon points={P(b)} fill={jeton('neutre-pale')} stroke={jeton('discret')} strokeWidth="1" /><polygon points={P(j.atlantique)} fill={jeton('encre')} /></svg>Bénin</div>
+}
 
 export default function Carte() {
   const { pret, patients } = useSuivi(), navigate = useNavigate()
@@ -43,19 +55,21 @@ export default function Carte() {
   useEffect(() => {
     const c = cv.current; if (!c || !geo || !taille.W) return
     const { W, H } = taille, dpr = window.devicePixelRatio || 1, s = W / geo.larg
+    const LORA = couleur('reseau-lora'), G4 = couleur('reseau-4g'), PASSERELLE = couleur('passerelle'), ENCRE = couleur('encre')
+    const COULEUR = Object.fromEntries(Object.entries(JETON).map(([k, j]) => [k, couleur(j)]))
     const X = lo => (lo - geo.x0) * geo.k * s, Y = la => H - (la - geo.y0) * s
     c.width = W * dpr; c.height = H * dpr
     const fond = document.createElement('canvas'); fond.width = c.width; fond.height = c.height
     const f = fond.getContext('2d'); f.scale(dpr, dpr); const cote = Math.max(1.6, 500 / 111320 * s * 1.04)
     for (const [lo, la, pat, lora, , com] of res.mailles) { f.globalAlpha = (choix && choix !== com ? .12 : 1) * (.3 + .7 * Math.min(1, Math.sqrt(pat / 25))); f.fillStyle = lora ? LORA : G4; f.fillRect(X(lo) - cote / 2, Y(la) - cote / 2, cote, cote) }
     f.globalAlpha = 1
-    for (const [lo, la, , , site, com] of res.mailles) if (site && (!choix || choix === com)) { const x = X(lo), y = Y(la); f.beginPath(); f.moveTo(x, y - 3.2); f.lineTo(x + 2.9, y + 2.2); f.lineTo(x - 2.9, y + 2.2); f.closePath(); f.fillStyle = '#7a3208'; f.fill(); f.strokeStyle = '#fff'; f.lineWidth = .5; f.stroke() }
+    for (const [lo, la, , , site, com] of res.mailles) if (site && (!choix || choix === com)) { const x = X(lo), y = Y(la); f.beginPath(); f.moveTo(x, y - 3.2); f.lineTo(x + 2.9, y + 2.2); f.lineTo(x - 2.9, y + 2.2); f.closePath(); f.fillStyle = PASSERELLE; f.fill(); f.strokeStyle = 'white'; f.lineWidth = .5; f.stroke() }
     // Chaque nom de commune prend la place la plus dégagée autour de son centre
     const pts = points.map(p => [X(p.lon), Y(p.lat)])
     const place = (cx, cy, w) => [[0, -17], [0, 19], [0, -38], [0, 40], [-52, 0], [52, 0], [-56, -26], [56, -26], [-56, 28], [56, 28]].map(([dx, dy]) => [Math.min(Math.max(cx + dx, w / 2 + 2), W - w / 2 - 2), cy + dy])
       .map(([x, y], i) => [x, y, i + 100 * pts.filter(([a, b]) => Math.abs(a - x) < w / 2 + 11 && Math.abs(b - y) < 23).length]).sort((a, b) => a[2] - b[2])[0]
     f.font = '500 13.5px "Fira Sans"'; f.textAlign = 'center'; f.textBaseline = 'middle'
-    for (const [id, m] of Object.entries(res.communes)) { const w = f.measureText(m.nom).width + 10, [x, y] = place(X(m.lon), Y(m.lat), w); f.globalAlpha = choix && choix !== id ? .35 : .93; f.fillStyle = '#fff'; f.beginPath(); f.roundRect(x - w / 2, y - 9, w, 18, 5); f.fill(); f.fillStyle = '#232830'; f.fillText(m.nom, x, y + 1) }
+    for (const [id, m] of Object.entries(res.communes)) { const w = f.measureText(m.nom).width + 10, [x, y] = place(X(m.lon), Y(m.lat), w); f.globalAlpha = choix && choix !== id ? .35 : .93; f.fillStyle = 'white'; f.beginPath(); f.roundRect(x - w / 2, y - 9, w, 18, 5); f.fill(); f.fillStyle = ENCRE; f.fillText(m.nom, x, y + 1) }
     let raf; const g = c.getContext('2d'), calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const tour = t => {
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(fond, 0, 0); g.scale(dpr, dpr)
@@ -64,7 +78,7 @@ export default function Carte() {
         if (choix && p.commune !== choix) continue
         const x = X(p.lon), y = Y(p.lat), col = COULEUR[p.e]
         if (p.e === 'critique' && !calme) { g.globalAlpha = (1 - ph) * .7; g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6 + ph * 12, 0, 7); g.stroke(); g.globalAlpha = 1 }
-        g.beginPath(); g.arc(x, y, 5.8, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fillStyle = col; g.fill(); cibles.current.push({ x, y, p })
+        g.beginPath(); g.arc(x, y, 5.8, 0, 7); g.fillStyle = 'white'; g.fill(); g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fillStyle = col; g.fill(); cibles.current.push({ x, y, p })
       }
       raf = requestAnimationFrame(tour)
     }
@@ -79,27 +93,27 @@ export default function Carte() {
   const liste = points.filter(p => !choix || p.commune === choix).sort((a, b) => ['critique', 'alerte', 'inconnu', 'normale'].indexOf(a.e) - ['critique', 'alerte', 'inconnu', 'normale'].indexOf(b.e))
   return (
     <div className="space-y-4">
-      <Titre>Carte</Titre>
-      <div className="flex gap-0.5 flex-wrap -ml-3">{[[null, 'Tout le département'], ...com.map(([id, v]) => [id, v.nom])].map(([id, n]) => <button key={n} onClick={() => setChoix(id)} className={clsx('px-3 py-1.5 rounded-lg text-[14px]', choix === id ? 'bg-[#f1efe8] text-encre' : 'text-doux hover:text-encre')}>{n}</button>)}</div>
+      <Onglets forme="segments" label="Commune" valeur={choix} onChange={setChoix} options={[[null, 'Tout le département'], ...com.map(([id, v]) => [id, v.nom])]} />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_290px] gap-5 items-start">
         <div ref={boite}><Card className="p-3 sm:p-5">
           <div className="relative mx-auto" style={{ width: taille.W }}>
+            <Situer />
             <canvas ref={cv} style={{ width: taille.W, height: taille.H, cursor: survol ? 'pointer' : 'default' }} onMouseMove={e => setSurvol(viser(e) ?? null)} onMouseLeave={() => setSurvol(null)} onClick={e => { const t = viser(e); if (t) navigate(`/patients/${t.p.patient_id}`) }} />
-            {survol && <div className="absolute pointer-events-none bg-white border border-ligne rounded-xl shadow-lg px-4 py-3 w-[250px] text-[13.5px] z-10" style={{ left: survol.x > taille.W - 270 ? survol.x - 268 : survol.x + 18, top: Math.max(0, survol.y - 20) }}>
-              <p className="text-[14.5px] font-semibold">{nomComplet(survol.p)}</p><p className="text-doux">{COMMUNES[survol.p.commune]}</p><div className="my-1.5"><Etat niveau={survol.p.e} mot={MOT[survol.p.e]} /></div>
+            {survol && <div className="absolute pointer-events-none bg-white border border-ligne rounded-carte shadow-flottant px-4 py-3 w-[250px] text-aide z-10" style={{ left: survol.x > taille.W - 270 ? survol.x - 268 : survol.x + 18, top: Math.max(0, survol.y - 20) }}>
+              <p className="text-corps font-semibold">{nomComplet(survol.p)}</p><p className="text-doux">{COMMUNES[survol.p.commune]}</p><div className="my-1.5"><Etat niveau={survol.p.e} mot={MOT[survol.p.e]} /></div>
               {survol.p.derniere_tension && <p>Tension {lireMesure(survol.p.derniere_tension).valeur}</p>}<p className="text-doux">Zone servie en {survol.p.lora ? 'LoRaWAN' : '4G'}, vu {ilya(survol.p.dernier_contact)}</p></div>}
           </div>
-          <div className="flex gap-x-6 gap-y-2 flex-wrap justify-center text-[13.5px] mt-4">
-            <span className="flex items-center gap-2"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: LORA }} />LoRaWAN</span><span className="flex items-center gap-2"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: G4 }} />4G</span><span><b style={{ color: '#7a3208' }}>▲</b> passerelle</span>
-            {Object.entries(MOT).map(([k, t]) => <span key={k} className="flex items-center gap-2"><i className="w-2 h-2 rounded-full" style={{ background: COULEUR[k] }} />{t}</span>)}
+          <div className="flex gap-x-6 gap-y-2 flex-wrap justify-center text-aide mt-4">
+            <span className="flex items-center gap-2"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: jeton('reseau-lora') }} />LoRaWAN</span><span className="flex items-center gap-2"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: jeton('reseau-4g') }} />4G</span><span><b className="text-passerelle">▲</b> passerelle</span>
+            {Object.entries(MOT).map(([k, t]) => <span key={k} className="flex items-center gap-2"><i className="w-2 h-2 rounded-full" style={{ background: jeton(JETON[k]) }} />{t}</span>)}
           </div></Card></div>
         <div className="space-y-4">
-          <Card className="p-5 text-[14px]"><p className="text-[15px] font-semibold">{choix ? COMMUNES[choix] : 'Le département'}</p>
-            <div className="flex h-1.5 rounded-full overflow-hidden gap-[2px] my-3"><i style={{ flex: part, background: LORA }} /><i style={{ flex: 1 - part, background: G4 }} /></div>
+          <Card className="p-5"><p className="text-titre-carte font-semibold">{choix ? COMMUNES[choix] : 'Le département'}</p>
+            <div className="flex h-1.5 rounded-full overflow-hidden gap-[2px] my-3"><i style={{ flex: part, background: jeton('reseau-lora') }} /><i style={{ flex: 1 - part, background: jeton('reseau-4g') }} /></div>
             <p className="flex justify-between"><span>Patients en LoRaWAN</span><b className="font-medium">{Math.round(100 * part)} %</b></p><p className="flex justify-between"><span>Patients en 4G</span><b className="font-medium">{100 - Math.round(100 * part)} %</b></p><p className="flex justify-between"><span>Passerelles</span><b className="font-medium">{z.g}</b></p>
-            <p className="text-[12.5px] text-doux mt-3">Positions approximatives</p></Card>
-          <Card className="overflow-hidden"><p className="text-[15px] font-semibold px-5 pt-4 pb-2">{pluriel(liste.length, 'patient')}</p>
-            <div className="max-h-[380px] overflow-y-auto">{liste.map(p => <button key={p.patient_id} onClick={() => navigate(`/patients/${p.patient_id}`)} className="w-full text-left flex items-center gap-3 px-5 py-2 border-t border-ligne hover:bg-fond"><i className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: COULEUR[p.e] }} /><span className="flex-1 truncate text-[14px]">{nomComplet(p)}</span><span className="text-[12.5px] text-doux">{COMMUNES[p.commune]}</span></button>)}</div></Card>
+            <p className="text-legende text-doux mt-3">Positions approximatives</p></Card>
+          <Card className="overflow-hidden"><p className="text-titre-carte font-semibold px-5 pt-4 pb-2">{pluriel(liste.length, 'patient')}</p>
+            <div className="max-h-[380px] overflow-y-auto">{liste.map(p => <button key={p.patient_id} onClick={() => navigate(`/patients/${p.patient_id}`)} className="w-full text-left flex items-center gap-3 px-5 py-2 border-t border-ligne hover:bg-teinte"><i className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: jeton(JETON[p.e]) }} /><span className="flex-1 truncate">{nomComplet(p)}</span><span className="text-legende text-doux">{COMMUNES[p.commune]}</span></button>)}</div></Card>
         </div>
       </div>
     </div>

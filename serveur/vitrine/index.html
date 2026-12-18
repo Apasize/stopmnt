@@ -1,78 +1,110 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>STOP-MNT en direct</title><meta name="theme-color" content="#f7f6f2">
+<title>STOP-MNT en direct</title><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%230033a0%27/%3E%3Cpath d=%27M10 34h11l5-12 8 22 6-16 3 6h11%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%275%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Fira;src:url(polices/fira-400.woff2);font-weight:400;font-display:swap}@font-face{font-family:Fira;src:url(polices/fira-500.woff2);font-weight:500;font-display:swap}
 @font-face{font-family:Fira;src:url(polices/fira-600.woff2);font-weight:600;font-display:swap}@font-face{font-family:Fira;src:url(polices/fira-700.woff2);font-weight:700;font-display:swap}
-:root{--fond:#f9f8f5;--encre:#232830;--doux:#6a717d;--ligne:#eae7df;--bleu:#0033a0;--ok:#1d7a50;--veille:#a86f00;--grave:#b3161b}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--fond);color:var(--encre);font:400 15px/1.5 Fira,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-button,a{font:inherit}button{cursor:pointer}:focus-visible{outline:2px solid #9db9ee;outline-offset:2px}
+/* Design system STOP-MNT 2.0 : les mêmes jetons que la plateforme (plateforme_soignant/src/index.css).
+   Toute couleur passe par ces variables ; le script les relit pour le schéma et la carte (jeton()). */
+:root{
+  --color-bleu:#0033a0;--color-bleu-fonce:#002a85;--color-bleu-vif:#2a62c9;--color-bleu-doux:#7d93c4;--color-bleu-pale:#eef2fb;
+  --color-orange:#d66822;--color-orange-pale:#fcefe4;
+  --color-fond:#f4f6f9;--color-teinte:#f8fafc;--color-neutre-pale:#eef1f5;--color-ligne:#e3e8ef;--color-ligne-forte:#cbd3de;--color-discret:#98a1ae;--color-doux:#5b6676;--color-encre:#18212f;
+  --color-grave:#b3161b;--color-grave-pale:#fdeceb;--color-grave-trait:#f5c2bf;
+  --color-veille:#8f5b00;--color-veille-point:#c98a12;--color-veille-pale:#fdf3dc;--color-veille-trait:#f0d79a;
+  --color-ok:#1d7a50;--color-ok-pale:#e6f4ed;--color-ok-trait:#b7dfc9;
+  --color-reseau-lora:#df9468;--color-reseau-4g:#a3b8df;--color-passerelle:#7a3208;
+  /* six tailles de texte ; rien sous 12,5 px */
+  --text-legende:12.5px;--text-aide:13.5px;--text-corps:14.5px;--text-titre-carte:16px;--text-titre-page:22px;--text-chiffre:28px;
+  --radius-champ:8px;--radius-carte:12px;
+  --shadow-carte:0 1px 2px rgb(16 24 40 / .05);--shadow-flottant:0 16px 40px -20px rgb(24 33 47 / .4)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--color-fond);color:var(--color-encre);font:400 var(--text-corps)/1.5 Fira,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,a{font:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--color-bleu-vif);outline-offset:2px}::selection{background:var(--color-bleu-pale)}
 .large{max-width:1200px;margin:0 auto;padding:0 28px}.vaste{max-width:1740px;margin:0 auto;padding:0 24px}
-header.vaste{display:flex;align-items:center;gap:11px;padding-top:12px;padding-bottom:10px}
-header svg.logo{width:30px;height:30px;flex-shrink:0}header b{font-size:16px;font-weight:600;line-height:1.2;display:block}header small{color:var(--doux);font-size:13px;display:block}
-.droite{margin-left:auto;display:flex;gap:4px;align-items:center}
-.bt{background:none;border:0;border-radius:8px;padding:6px 11px;font-size:14px;color:var(--doux);text-decoration:none;white-space:nowrap}.bt:hover{background:#efede6;color:var(--encre)}.bt:disabled{opacity:.4;cursor:default;background:none}
-.lien{color:var(--bleu);text-decoration:none;font-weight:500}.lien:hover{text-decoration:underline}
-#lien{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--doux);margin-right:8px;white-space:nowrap}#lien i{width:7px;height:7px;border-radius:50%;background:var(--veille)}#lien.ok i{background:var(--ok)}#lien.ko{color:var(--grave)}#lien.ko i{background:var(--grave)}
-.carte{background:#fff;border:1px solid var(--ligne);border-radius:14px}
-#scene{padding:14px 14px 10px}#scene svg.e{max-width:480px;max-height:none!important}#scene svg{display:block;width:100%;height:auto;max-width:1640px;max-height:calc(100vh - 170px);margin:0 auto}
+/* barre du haut : comme celle de la plateforme */
+.barre{background:#fff;border-bottom:1px solid var(--color-ligne);margin-bottom:20px}
+header.vaste{display:flex;align-items:center;gap:12px;height:60px}
+header svg.logo{width:30px;height:30px;flex-shrink:0}header b{font-size:var(--text-titre-carte);font-weight:600;line-height:1.2;display:block}header small{color:var(--color-doux);font-size:var(--text-legende);display:block;line-height:1.3}
+.droite{margin-left:auto;display:flex;gap:8px;align-items:center}
+/* boutons : variante secondaire de la plateforme */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;background:#fff;border:1px solid var(--color-ligne-forte);border-radius:var(--radius-champ);padding:6px 14px;font-size:var(--text-corps);font-weight:500;color:var(--color-encre);text-decoration:none;white-space:nowrap;transition:color .15s,border-color .15s}
+.bt:hover{border-color:var(--color-bleu);color:var(--color-bleu)}.bt:disabled{opacity:.5;cursor:not-allowed;border-color:var(--color-ligne-forte);color:var(--color-encre)}
+.bt.discret{background:none;border-color:transparent;color:var(--color-bleu);padding-inline:4px}.bt.discret:hover{text-decoration:underline}
+.lien{color:var(--color-bleu);text-decoration:none;font-weight:500}.lien:hover{text-decoration:underline}
+#lien{display:flex;align-items:center;gap:7px;font-size:var(--text-aide);color:var(--color-doux);margin-right:6px;white-space:nowrap}#lien i{width:7px;height:7px;border-radius:50%;background:var(--color-veille-point)}#lien.ok i{background:var(--color-ok)}#lien.ko{color:var(--color-grave);font-weight:500}#lien.ko i{background:var(--color-grave)}
+.carte{background:#fff;border:1px solid var(--color-ligne);border-radius:var(--radius-carte);box-shadow:var(--shadow-carte)}
+#scene{padding:14px 14px 10px}#scene svg.e{max-width:480px;max-height:none!important}#scene svg{display:block;width:100%;height:auto;max-width:1640px;max-height:calc(100vh - 200px);margin:0 auto}
 #scene text{font-family:Fira,system-ui,sans-serif}
-.zone,.verrou,.poste{cursor:pointer;outline-offset:3px}.zone rect{transition:fill .2s}.zone:hover text{fill:var(--encre)}.verrou:hover circle{stroke:var(--ok)}
-.poste{--t:#0033a0;--p:#e9eefa}.poste.lora{--t:#b8622d;--p:#fbeee5}
-.boite{fill:#fff;stroke:#e6e4dd;transition:stroke .35s}.badge{fill:var(--p);transition:fill .35s}.ic{fill:none;stroke:var(--t);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .35s}.halo{opacity:0;transition:opacity .35s}
-.poste:hover .boite{stroke:#b5c3e3}.poste.vif .boite{stroke:var(--c)}.poste.vif .badge{fill:var(--c)}.poste.vif .ic{stroke:#fff}.poste.vif .halo{opacity:.1;fill:var(--c)}.poste.panne .boite{stroke:var(--grave)}.poste.panne .badge{fill:#fbe9e9}.poste.panne .ic{stroke:var(--grave)}
+.zone,.verrou,.poste{cursor:pointer;outline-offset:3px}.zone rect{transition:fill .2s}.zone:hover text{fill:var(--color-encre)}.verrou:hover circle{stroke:var(--color-ok)}
+.poste{--t:var(--color-bleu);--p:var(--color-bleu-pale)}.poste.lora{--t:var(--color-orange);--p:var(--color-orange-pale)}
+.boite{fill:#fff;stroke:var(--color-ligne);transition:stroke .35s}.badge{fill:var(--p);transition:fill .35s}.ic{fill:none;stroke:var(--t);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .35s}.halo{opacity:0;transition:opacity .35s}
+.poste:hover .boite{stroke:var(--color-reseau-4g)}.poste.vif .boite{stroke:var(--c)}.poste.vif .badge{fill:var(--c)}.poste.vif .ic{stroke:#fff}.poste.vif .halo{opacity:.1;fill:var(--c)}.poste.panne .boite{stroke:var(--color-grave)}.poste.panne .badge{fill:var(--color-grave-pale)}.poste.panne .ic{stroke:var(--color-grave)}
+.jeton{pointer-events:none}.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1);transform-box:fill-box;transform-origin:center}@keyframes pop{from{transform:scale(.6)}}
+#cles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;padding:2px 18px 14px;font-size:var(--text-aide);color:var(--color-doux)}#cles span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}#cles svg{display:block;overflow:visible}
 .radio{animation:points 1.1s linear infinite}@keyframes points{to{stroke-dashoffset:-9.1}}.etiq{animation:etiq .4s cubic-bezier(.2,1.5,.4,1)}@keyframes etiq{from{opacity:0;transform:translateY(6px)}}
-#route{font-size:14px;color:var(--bleu);background:#e9eefa;border-radius:99px;padding:4px 13px;transition:opacity .3s;white-space:nowrap}#route.vide{opacity:0}
-#recit{position:relative;display:grid;grid-template-columns:120px 1fr auto;gap:22px;align-items:center;padding:17px 26px 19px;min-height:84px;border-top:1px solid var(--ligne)}
-#pas{position:absolute;left:0;top:-1px;height:2px;width:0;background:var(--bleu);transition:width .6s}
-#valeur{text-align:right;border-right:1px solid var(--ligne);padding-right:22px}#valeur b{display:block;font-size:25px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;transition:color .3s}#valeur span{font-size:12.5px;color:var(--doux);display:block;line-height:1.3}
-#valeur.critique b{color:var(--grave)}#valeur.alerte b{color:var(--veille)}#valeur.prise b{color:var(--ok)}#valeur.repos{display:none}#recit:has(#valeur.repos){grid-template-columns:1fr auto}
-.coche{display:inline-flex;align-items:center;margin-right:18px;animation:neuf .35s}.coche::before{content:"";width:9px;height:5px;margin:-3px 8px 0 1px;border:solid var(--ok);border-width:0 0 2px 2px;transform:rotate(-45deg)}
-#phrase{font-size:18px;font-weight:500;line-height:1.35;margin:0}#sous{margin:1px 0 0;color:var(--doux);font-size:14.5px;line-height:24px;min-height:24px}
-.bas{display:grid;grid-template-columns:1.7fr 1fr;gap:40px;padding:26px 26px 0}
-h2{font-size:15px;font-weight:600;margin:0}
-#fil{list-style:none;margin:6px 0 0;padding:0;min-height:170px}#fil li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:6px 0;font-size:14px;border-bottom:1px solid var(--ligne)}#fil li:last-child{border-bottom:0}#fil time{color:var(--doux);font-variant-numeric:tabular-nums;font-size:13px}#fil li.neuf{animation:neuf 1.4s}@keyframes neuf{from{opacity:0;transform:translateY(-4px)}}
-.puce{font-size:13px;color:var(--doux);white-space:nowrap}.puce::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9c4b6;margin-right:7px;vertical-align:1.5px}.puce.critique{color:var(--grave)}.puce.critique::before{background:var(--grave)}.puce.alerte{color:var(--veille)}.puce.alerte::before{background:var(--veille)}.puce.prise::before{background:var(--ok)}
-.nb{margin:6px 0 0}.nb div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--ligne);font-size:14px}.nb div:last-child{border:0}.nb span{color:var(--doux)}.nb b{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
-.sec{padding:52px 26px 0}.sec>h2{font-size:18px;margin-bottom:20px}.sec>p{color:var(--doux);margin:4px 0 20px;max-width:640px}
-.terr{display:grid;grid-template-columns:1fr 250px;gap:44px;align-items:center}#terr{display:block;margin:0 auto;max-width:100%}
-.cle{display:flex;flex-direction:column;gap:8px;font-size:14px}.cle span{display:flex;align-items:center;gap:10px}.cle i{width:11px;height:11px;border-radius:3px;flex-shrink:0}.cle i.r{border-radius:50%;width:9px;height:9px;margin:0 1px}.cle hr{width:100%;border:0;border-top:1px solid var(--ligne);margin:6px 0}
-.res{display:grid;grid-template-columns:repeat(4,1fr);gap:32px}.res div{border-top:1px solid #d9d5c9;padding-top:14px}.res b{display:block;font-size:22px;font-weight:600;line-height:1.2}.res p{margin:5px 0 0;color:var(--doux);font-size:14px;line-height:1.45}
-footer.large{padding:48px 54px 40px;color:var(--doux);font-size:13px}footer p{max-width:760px;margin:0 0 6px}
-dialog{border:0;border-radius:14px;padding:24px 26px;max-width:480px;width:calc(100% - 36px);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 24px 60px -28px rgba(35,40,48,.45);color:var(--encre)}dialog::backdrop{background:rgba(35,40,48,.25)}dialog h3{margin:0 0 6px;font-size:17px;font-weight:600}dialog p{margin:0 0 10px}dialog h4{margin:16px 0 4px;font-size:12.5px;font-weight:500;color:var(--doux)}dialog dl{margin:0;font-size:14px}dialog dl div{display:grid;grid-template-columns:138px 1fr;gap:14px;padding:7px 0;border-top:1px solid var(--ligne)}dialog dt{color:var(--doux)}dialog dd{margin:0}dialog .bt{margin:14px 0 0 -11px;color:var(--bleu)}
-:fullscreen #scene svg{max-height:calc(100vh - 190px)}:fullscreen #phrase{font-size:21px}:fullscreen #sous{font-size:16px}
+#route{font-size:var(--text-aide);font-weight:500;color:var(--color-bleu);background:var(--color-bleu-pale);border-radius:99px;padding:3px 12px;transition:opacity .3s;white-space:nowrap}#route.vide{opacity:0}
+#recit{position:relative;display:grid;grid-template-columns:132px 1fr auto;gap:22px;align-items:center;padding:16px 26px 18px;min-height:92px;border-top:1px solid var(--color-ligne)}
+#pas{position:absolute;left:0;top:-1px;height:2px;width:0;background:var(--color-bleu);transition:width .6s}
+#valeur{text-align:right;border-right:1px solid var(--color-ligne);padding-right:22px}#valeur b{display:block;font-size:var(--text-chiffre);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;transition:color .3s}#valeur span{font-size:var(--text-legende);color:var(--color-doux);display:block;line-height:1.4;margin-top:2px}
+#valeur.critique b{color:var(--color-grave)}#valeur.alerte b{color:var(--color-veille)}#valeur.prise b{color:var(--color-ok)}#valeur.repos{display:none}#recit:has(#valeur.repos){grid-template-columns:1fr auto}
+.coche{display:inline-flex;align-items:center;margin-right:18px;animation:neuf .35s}.coche::before{content:"";width:9px;height:5px;margin:-3px 8px 0 1px;border:solid var(--color-ok);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+#phrase{font-size:var(--text-titre-page);font-weight:600;line-height:1.25;margin:0}#sous{margin:2px 0 0;color:var(--color-doux);font-size:var(--text-corps);line-height:24px;min-height:24px}
+.bas{display:grid;grid-template-columns:1.7fr 1fr;gap:20px;padding:20px 0 0}
+.bas>section{background:#fff;border:1px solid var(--color-ligne);border-radius:var(--radius-carte);box-shadow:var(--shadow-carte);padding:16px 20px 10px}
+h2{font-size:var(--text-titre-carte);font-weight:600;margin:0;line-height:1.3}
+#fil{list-style:none;margin:8px -20px 0;padding:0;min-height:170px}#fil li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:8px 20px;font-size:var(--text-corps);border-top:1px solid var(--color-ligne)}#fil time{color:var(--color-doux);font-variant-numeric:tabular-nums;font-size:var(--text-aide)}#fil li.neuf{animation:neuf 1.4s}@keyframes neuf{from{opacity:0;transform:translateY(-4px)}}
+/* état : un point et un mot, jamais la couleur seule (composant Etat de la plateforme) */
+.puce{font-size:var(--text-aide);color:var(--color-doux);white-space:nowrap}.puce::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--color-discret);margin-right:7px;vertical-align:1.5px}
+.puce.critique{color:var(--color-grave);font-weight:500}.puce.critique::before{background:var(--color-grave)}.puce.alerte{color:var(--color-veille);font-weight:500}.puce.alerte::before{background:var(--color-veille-point)}.puce.prise{color:var(--color-ok)}.puce.prise::before{background:var(--color-ok)}
+.nb{margin:8px -20px 0}.nb div{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:8px 20px;border-top:1px solid var(--color-ligne);font-size:var(--text-corps)}.nb span{color:var(--color-doux)}.nb b{font-weight:600;font-size:var(--text-titre-carte);font-variant-numeric:tabular-nums}
+.sec{padding:44px 0 0}.sec>h2{font-size:var(--text-titre-page);line-height:1.2;margin-bottom:18px}.sec>p{color:var(--color-doux);margin:4px 0 20px;max-width:640px}
+.terr{display:grid;grid-template-columns:1fr 260px;gap:44px;align-items:center;background:#fff;border:1px solid var(--color-ligne);border-radius:var(--radius-carte);box-shadow:var(--shadow-carte);padding:24px}#terr{display:block;margin:0 auto;max-width:100%}
+.cle{display:flex;flex-direction:column;gap:8px;font-size:var(--text-corps)}.cle span{display:flex;align-items:center;gap:10px}.cle i{width:11px;height:11px;border-radius:3px;flex-shrink:0}.cle i.r{border-radius:50%;width:9px;height:9px;margin:0 1px}.cle hr{width:100%;border:0;border-top:1px solid var(--color-ligne);margin:6px 0}
+.cle .passe{color:var(--color-passerelle);width:11px;font-size:var(--text-legende);text-align:center}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.res div{background:#fff;border:1px solid var(--color-ligne);border-radius:var(--radius-carte);box-shadow:var(--shadow-carte);padding:16px 18px}.res b{display:block;font-size:var(--text-chiffre);font-weight:600;line-height:1.1;color:var(--color-bleu);font-variant-numeric:tabular-nums}.res p{margin:6px 0 0;color:var(--color-doux);font-size:var(--text-corps);line-height:1.45}
+footer.vaste{padding-top:44px;padding-bottom:40px;color:var(--color-doux);font-size:var(--text-aide)}footer p{max-width:760px;margin:0 0 6px}
+dialog{border:1px solid var(--color-ligne);border-radius:var(--radius-carte);padding:22px 24px;max-width:480px;width:calc(100% - 36px);max-height:calc(100vh - 40px);overflow:auto;box-shadow:var(--shadow-flottant);color:var(--color-encre)}dialog::backdrop{background:rgb(24 33 47 / .3)}dialog h3{margin:0 0 6px;font-size:var(--text-titre-carte);font-weight:600}dialog p{margin:0 0 10px;color:var(--color-doux)}dialog h4{margin:16px 0 4px;font-size:var(--text-legende);font-weight:500;color:var(--color-doux)}dialog dl{margin:0;font-size:var(--text-corps)}dialog dl div{display:grid;grid-template-columns:138px 1fr;gap:14px;padding:7px 0;border-top:1px solid var(--color-ligne)}dialog dt{color:var(--color-doux)}dialog dd{margin:0}dialog .bt{margin-top:14px}
+:fullscreen #scene svg{max-height:calc(100vh - 200px)}:fullscreen #phrase{font-size:var(--text-chiffre)}:fullscreen #sous{font-size:var(--text-titre-carte)}
 @media (max-width:1000px){.terr{grid-template-columns:1fr;gap:20px}.res{grid-template-columns:1fr 1fr}}
-@media (max-width:1050px){#recit{position:sticky;bottom:0;background:#fff;border-radius:0 0 14px 14px;z-index:2}}
-@media (max-width:760px){.large,.vaste{padding:0 12px}header small,#plein,#lien span{display:none}header.vaste{padding-top:10px;padding-bottom:10px}header svg.logo{width:26px;height:26px}#scene{padding:8px 6px 2px}#route{position:absolute;right:14px;top:12px;font-size:12.5px;padding:2px 10px}#recit,#recit:has(#valeur.repos){grid-template-columns:1fr;gap:4px;padding:12px 16px 14px;min-height:104px;align-content:start}#valeur{text-align:left;border:0;padding:0;display:flex;gap:8px;align-items:baseline}#valeur b{font-size:18px}#phrase{font-size:16.5px}#sous{font-size:13.5px;line-height:22px;min-height:44px}.bas{grid-template-columns:1fr;gap:26px;padding:22px 6px 0}.sec{padding:40px 6px 0}.res{grid-template-columns:1fr 1fr;gap:22px}#fil li{grid-template-columns:56px 1fr auto;gap:8px;font-size:13.5px}footer.large{padding:36px 18px}}
+@media (max-width:1050px){#recit{position:sticky;bottom:0;background:#fff;border-radius:0 0 var(--radius-carte) var(--radius-carte);z-index:2}}
+@media (max-width:760px){#cles{gap:6px 14px;padding:4px 10px 10px;font-size:var(--text-legende)}.large,.vaste{padding:0 12px}.barre{margin-bottom:12px}header small,#plein,#lien span{display:none}header.vaste{height:52px}header svg.logo{width:28px;height:28px}.bt{min-height:32px;padding:4px 10px;font-size:var(--text-aide)}#scene{padding:8px 6px 2px}#route{position:absolute;right:14px;top:12px;font-size:var(--text-legende);padding:2px 10px}#recit,#recit:has(#valeur.repos){grid-template-columns:1fr;gap:4px;padding:12px 16px 14px;min-height:108px;align-content:start}#valeur{text-align:left;border:0;padding:0;display:flex;gap:8px;align-items:baseline}#valeur b{font-size:var(--text-titre-page)}#phrase{font-size:var(--text-titre-carte)}#sous{font-size:var(--text-aide);line-height:22px;min-height:44px}.bas{grid-template-columns:1fr;gap:12px;padding:12px 0 0}.bas>section{padding:14px 16px 8px}#fil,.nb{margin-inline:-16px}#fil li,.nb div{padding-inline:16px}.sec{padding:32px 0 0}.terr{padding:14px}.res{grid-template-columns:1fr 1fr;gap:10px}.res b{font-size:var(--text-titre-page)}#fil li{grid-template-columns:56px 1fr auto;gap:8px;font-size:var(--text-aide)}footer.vaste{padding-top:32px;padding-bottom:32px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+#situer{position:absolute;left:16px;top:14px;z-index:1;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--color-doux)}
 </style></head><body>
-<header class="vaste">
-  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0033a0"/><path d="M10 34h11l5-12 8 22 6-16 3 6h11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div><b>STOP-MNT</b></div>
+<div class="barre"><header class="vaste">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--color-bleu)"/><path d="M10 34h11l5-12 8 22 6-16 3 6h11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div><b>STOP-MNT</b><small>La chaîne en direct, patients fictifs</small></div>
   <div class="droite"><div id="lien"><i></i><span>connexion</span></div><button class="bt" id="revoir" disabled>Rejouer</button><button class="bt" id="plein">Plein écran</button></div>
-</header>
+</header></div>
 <main><div class="vaste">
   <section class="carte" aria-label="La chaîne en direct">
     <div id="scene"></div>
+    <div id="cles" aria-label="Ce qui circule"></div>
     <div id="recit"><i id="pas" aria-hidden="true"></i><div id="valeur" class="repos"><b></b><span></span></div><div aria-live="polite"><p id="phrase">En attente</p><p id="sous"></p></div><span id="route" class="vide"></span></div>
   </section>
-  </div><div class="large"><div class="bas">
-    <section><h2>Messages</h2><ul id="fil"><li><time></time><span style="color:var(--doux)"></span></li></ul></section>
+  </div><div class="vaste"><div class="bas">
+    <section><h2>Messages</h2><ul id="fil"><li><time></time><span style="color:var(--color-doux)"></span></li></ul></section>
     <section><h2>État</h2><div class="nb"><div><span id="t_voir">patients à voir</span><b id="n_voir">…</b></div><div><span>en liaison</span><b id="n_lien">…</b></div><div><span>mesures en 24 heures</span><b id="n_mes">…</b></div><div><span>services en marche</span><b id="n_srv">…</b></div><div><span>dernière sauvegarde</span><b id="n_sauv">…</b></div></div></section>
   </div>
   <section class="sec"><h2>Réseau retenu par zone</h2>
-    <div class="terr"><div id="cadre"><canvas id="terr" role="img" aria-label="Carte de l'Atlantique : zones servies en LoRaWAN et en 4G"></canvas></div>
-      <div class="cle"><span><i style="background:#df9468"></i>LoRaWAN, 77 % des patients</span><span><i style="background:#a3b8df"></i>4G, 23 %</span><span><b style="color:#7a3208;width:11px;font-size:10px">▲</b>193 passerelles</span><hr><span><i class="r" style="background:#232830"></i>patient</span><span><i class="r" style="background:#c98a12"></i>patient à surveiller</span><span><i class="r" style="background:#b3161b"></i>alerte critique</span><hr><a class="lien" href="console/">Console de dimensionnement</a></div></div></section>
+    <div class="terr"><div id="cadre" style="position:relative"><div id="situer" aria-label="Le Bénin, département de l'Atlantique en foncé"></div><canvas id="terr" role="img" aria-label="Carte de l'Atlantique : zones servies en LoRaWAN et en 4G"></canvas></div>
+      <div class="cle"><span><i style="background:var(--color-reseau-lora)"></i>LoRaWAN, 77 % des patients</span><span><i style="background:var(--color-reseau-4g)"></i>4G, 23 %</span><span><b class="passe">▲</b>193 passerelles</span><hr><span><i class="r" style="background:var(--color-encre)"></i>patient</span><span><i class="r" style="background:var(--color-veille-point)"></i>patient à surveiller</span><span><i class="r" style="background:var(--color-grave)"></i>alerte critique</span><hr><a class="lien" href="console/">Console de dimensionnement</a></div></div></section>
   <section class="sec"><h2>Résultats du mémoire</h2>
     <div class="res"><div><b>4 à 8 fois</b><p>moins de portée en intérieur</p></div><div><b>6 octets</b><p>de récapitulatif par jour</p></div><div><b>32 à 76 patients</b><p>pour rentabiliser une passerelle</p></div><div><b>9 à 15 %</b><p>d'économie sur le tout 4G</p></div></div></section>
 </div></main>
-<footer class="large"><p>Patients fictifs. Master SIRI, IFRI, Université d'Abomey-Calavi. <a class="lien" href="https://github.com/Apasize/stopmnt">Code</a></p></footer>
-<dialog id="info"><h3></h3><p></p><div class="tec"></div><button class="bt" onclick="this.parentElement.close()">Fermer</button></dialog>
+<footer class="vaste"><p>Patients fictifs. Master SIRI, IFRI, Université d'Abomey-Calavi. <a class="lien" href="https://github.com/Apasize/stopmnt">Code</a></p></footer>
+<dialog id="info"><h3></h3><p></p><div class="tec"></div><button class="bt discret" onclick="this.parentElement.close()">Fermer</button></dialog>
 <script>
+if (window.parent !== window) addEventListener('keydown', e => { if (['Escape', 'p', 'P', 'c', 'C'].includes(e.key)) parent.postMessage({ cle: e.key }, '*') })  // intégrée dans la régie de démonstration
 const $ = s => document.querySelector(s), NS = 'http://www.w3.org/2000/svg'
 const NOMS = { abomey_calavi: 'Abomey-Calavi', allada: 'Allada', kpomasse: 'Kpomassè', ouidah: 'Ouidah', so_ava: 'Sô-Ava', toffo: 'Toffo', tori_bossito: 'Tori-Bossito', ze: 'Zè' }
-const COUL = { normal: '#0033a0', alerte: '#c98a12', critique: '#b3161b', prise: '#1d7a50', recap: '#0033a0', lora: '#b8693a' }
+// Couleurs : les jetons du CSS (design system 2.0), résolus une fois pour le SVG et le canvas
+const jetonCss = n => getComputedStyle(document.documentElement).getPropertyValue('--color-' + n).trim()
+const J = Object.fromEntries(['bleu', 'bleu-doux', 'bleu-pale', 'orange', 'teinte', 'ligne', 'ligne-forte', 'discret', 'doux', 'encre', 'grave', 'veille', 'veille-point', 'ok', 'ok-trait', 'reseau-lora', 'reseau-4g', 'passerelle', 'fond'].map(n => [n, jetonCss(n)]))
+// COUL : points, traces et halos ; FOND_ETIQ : fond des étiquettes à texte blanc (l'or du point est trop clair pour du texte)
+const COUL = { normal: J.bleu, alerte: J['veille-point'], critique: J.grave, prise: J.ok, recap: J.bleu, lora: J.orange, flux: J['bleu-doux'] }
+const FOND_ETIQ = { ...COUL, alerte: J.veille }
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ───── Le décor. Deux dispositions : écran large et téléphone ─────
@@ -109,11 +141,11 @@ const POSTES = {
   copie: ['Sauvegarde', 'Copie des bases.', [['Fréquence', 'toutes les heures'], ['Durée', '7 jours'], ['Emplacement', 'machine du serveur'], ['Restauration', 'testée']], [['Règle 3-2-1', 'trois copies, deux supports, une hors site']]],
   medecin: ['Médecin', 'Voit les mesures, ouvre le dossier, prend l\'alerte en charge.', [['Plateforme', 'web, relue toutes les 4 s'], ['Lien', 'Internet, en HTTPS'], ['Prise en charge', 'nom et heure enregistrés'], ['Patient', 'notification sur le smartphone, sinon bouton Appeler']]],
   zpatient: ['Chez le patient', 'Un capteur, et un seul relais : le smartphone du patient équipé, ou un pont.', [['Sans réseau', 'le relais garde les mesures et les renvoie'], ['Preuve', 'récapitulatif quotidien des mesures enregistrées']]],
-  zreseau: ['Réseau longue portée', 'Porte la mesure du domicile jusqu\'à Internet. Le choix dépend de la zone.', [['Patients groupés', 'LoRaWAN, une passerelle partagée'], ['Patients dispersés', '4G de l\'opérateur'], ['Patient équipé', 'connexion de son smartphone']]],
+  zreseau: ['Réseau longue portée', 'Porte la mesure de chez le patient jusqu\'à Internet. Le choix dépend de la zone.', [['Patients groupés', 'LoRaWAN, une passerelle partagée'], ['Patients dispersés', '4G de l\'opérateur'], ['Patient équipé', 'connexion de son smartphone']]],
   zserveur: ['Serveur', 'Neuf services Docker, rangés en niveaux.', [['1. Entrée', 'Nginx pour le web, Mosquitto pour les ponts'], ['2. Traitement', 'FastAPI, worker'], ['3. Données', 'PostgreSQL, InfluxDB, Redis, fermés à l\'extérieur'], ['4. Surveillance', 'Grafana, sauvegarde'], ['Tests', '46 vérifications automatiques']], [['Continuité', 'services doublés, site secondaire']]],
   secu: ['Sécurité', 'Une protection sur chaque tronçon.', [['Pont, LoRaWAN', 'AES-128, compteur contre le rejeu'], ['Pont, Internet', 'TLS, certificat par pont'], ['Smartphone, Internet', 'HTTPS, compte du patient'], ['Firebase', 'TLS, aucune valeur médicale dans le message'], ['Serveur, médecin', 'HTTPS, compte et rôle'], ['Pont volé', 'révoqué seul']], [['Passerelle, serveur', 'MQTT sur TLS'], ['Serveur', 'disques chiffrés']]] }
 const NATURE = { 'capteur-pont': 'ble', 'capteur-tel': 'ble', 'pont-passerelle': 'lora', 'pont-tour': 'cell', 'tel-tour': 'cell', 'passerelle-verif': 'net', 'tour-verif': 'net', 'firebase-tour': 'net', 'notif-firebase': 'net', 'acces-medecin': 'net' }
-const TRAIT = { ble: '#98a1b1', lora: '#cf7d4b', cell: '#6f87bd', net: '#a9b9dc' }, RADIO = ['ble', 'lora', 'cell']
+const TRAIT = { ble: J.discret, lora: J.orange, cell: J['bleu-doux'], net: J['reseau-4g'] }, RADIO = ['ble', 'lora', 'cell']
 const SERVICE = { verif: ['mqtt'], garde: ['postgres', 'influxdb'], notif: ['redis'] }
 let D = LARGE, services = {}
 // Icônes Lucide (licence ISC), les mêmes que sur la plateforme
@@ -147,21 +179,22 @@ const disposition = () => innerWidth > 1050 ? LARGE : ETROIT
 function decor() {
   D = disposition()
   const { w, h: ht, f } = D, debout = ht > 60, s = el('svg', { viewBox: D.vb.join(' '), role: 'img', class: D === LARGE ? 'l' : 'e', 'aria-label': 'Architecture : chez le patient, réseau, Internet, serveur et soignant' })
-  let h = '<defs><filter id="ombre" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#1c2b4a" flood-opacity=".05"/><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#1c2b4a" flood-opacity=".06"/></filter></defs>'
-  h += D.zones.map(([k, n, x, y, l, t]) => `<g class="zone" data-k="${k}" tabindex="0" role="button" aria-label="${n}"><rect x="${x}" y="${y}" width="${l}" height="${t}" rx="${debout ? 20 : 15}" fill="${k === 'zreseau' || k === 'internet' ? '#f3f6fc' : '#f8f7f3'}"/><text x="${x + (debout ? 18 : 12)}" y="${y + (debout ? 29 : 19)}" font-size="${f - 1}" font-weight="500" fill="#6a717d">${n}</text></g>`).join('')
-  for (const [k, pts] of Object.entries(D.l)) { const t = NATURE[k], radio = RADIO.includes(t); h += `<path id="r-${k}" ${radio ? 'class="radio"' : ''} d="${trace(pts, debout ? 16 : 10)}" fill="none" stroke="${TRAIT[t] ?? '#cfd2d8'}" stroke-width="${radio ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" ${radio ? 'stroke-dasharray="0.100 9"' : ''}/>` }
+  let h = `<defs><filter id="ombre" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="${J.encre}" flood-opacity=".05"/><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="${J.encre}" flood-opacity=".06"/></filter></defs>`
+  h += D.zones.map(([k, n, x, y, l, t]) => `<g class="zone" data-k="${k}" tabindex="0" role="button" aria-label="${n}"><rect x="${x}" y="${y}" width="${l}" height="${t}" rx="${debout ? 20 : 15}" fill="${k === 'zreseau' || k === 'internet' ? J['bleu-pale'] : J.fond}"/><text x="${x + (debout ? 18 : 12)}" y="${y + (debout ? 29 : 19)}" font-size="${f - 1}" font-weight="500" fill="${J.doux}">${n}</text></g>`).join('')
+  for (const [k, pts] of Object.entries(D.l)) { const t = NATURE[k], radio = RADIO.includes(t); h += `<path id="r-${k}" ${radio ? 'class="radio"' : ''} d="${trace(pts, debout ? 16 : 10)}" fill="none" stroke="${TRAIT[t] ?? J['ligne-forte']}" stroke-width="${radio ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" ${radio ? 'stroke-dasharray="0.100 9"' : ''}/>` }
   h += '<g id="traces"></g>'
-  const cad = '<rect x="-4.200" y="-1.100" width="8.400" height="6.400" rx="1.700" fill="#1d7a50"/><path d="M-2.500 -1.100v-1.800a2.500 2.500 0 0 1 5 0v1.800" fill="none" stroke="#1d7a50" stroke-width="1.400"/>'
-  h += D.verrous.map(([x, y]) => `<g class="verrou" data-k="secu" tabindex="0" role="button" aria-label="Sécurité" transform="translate(${x},${y})"><circle r="10" fill="#fff" stroke="#d5e6dc"/>${cad}</g>`).join('') + '<g id="points"></g><g id="vivants"></g>'
+  const cad = `<rect x="-4.200" y="-1.100" width="8.400" height="6.400" rx="1.700" fill="${J.ok}"/><path d="M-2.500 -1.100v-1.800a2.500 2.500 0 0 1 5 0v1.800" fill="none" stroke="${J.ok}" stroke-width="1.400"/>`
+  h += D.verrous.map(([x, y]) => `<g class="verrou" data-k="secu" tabindex="0" role="button" aria-label="Sécurité" transform="translate(${x},${y})"><circle r="10" fill="#fff" stroke="${J['ok-trait']}"/>${cad}</g>`).join('') + '<g id="vivants"></g>'
   for (const [k, [x, y]] of Object.entries(D.p)) {
     const court = { passerelle: 'LoRaWAN', tour: '4G', acces: 'Accès' }[k] ?? POSTES[k][0], b = debout ? 42 : 30, bx = debout ? 0 : -w / 2 + 8 + b / 2, by = debout ? -13 : 0, e = debout ? .98 : .7
-    h += `<g class="poste${k === 'passerelle' ? ' lora' : ''}" id="p-${k}" tabindex="0" role="button" aria-label="${POSTES[k][0]}" data-k="${k}" transform="translate(${x},${y})"><rect class="halo" x="${-w / 2 - 5}" y="${-ht / 2 - 5}" width="${w + 10}" height="${ht + 10}" rx="${debout ? 21 : 17}"/><rect class="boite" filter="url(#ombre)" x="${-w / 2}" y="${-ht / 2}" width="${w}" height="${ht}" rx="${debout ? 16 : 12}"/><rect class="badge" x="${bx - b / 2}" y="${by - b / 2}" width="${b}" height="${b}" rx="${b * .31}"/><g class="ic" transform="translate(${bx},${by}) scale(${e}) translate(-12,-12)">${ICONES[k]}</g><text ${debout ? `y="${ht / 2 - 13}" text-anchor="middle"` : `x="${bx + b / 2 + 9}" y="${f * .35}"`} font-size="${f}" font-weight="500" fill="#232830">${court}</text><g id="e-${k}"></g></g>`
+    h += `<g class="poste${k === 'passerelle' ? ' lora' : ''}" id="p-${k}" tabindex="0" role="button" aria-label="${POSTES[k][0]}" data-k="${k}" transform="translate(${x},${y})"><rect class="halo" x="${-w / 2 - 5}" y="${-ht / 2 - 5}" width="${w + 10}" height="${ht + 10}" rx="${debout ? 21 : 17}"/><rect class="boite" filter="url(#ombre)" x="${-w / 2}" y="${-ht / 2}" width="${w}" height="${ht}" rx="${debout ? 16 : 12}"/><rect class="badge" x="${bx - b / 2}" y="${by - b / 2}" width="${b}" height="${b}" rx="${b * .31}"/><g class="ic" transform="translate(${bx},${by}) scale(${e}) translate(-12,-12)">${ICONES[k]}</g><text ${debout ? `y="${ht / 2 - 13}" text-anchor="middle"` : `x="${bx + b / 2 + 9}" y="${f * .35}"`} font-size="${f}" font-weight="500" fill="${J.encre}">${court}</text><g id="e-${k}"></g></g>`
   }
+  h += '<g id="jetons"></g>'
   const [lx, ly] = D.leg
-  h += `<g font-size="${f - 1.5}" fill="#6a717d" transform="translate(${lx - 118},${ly})"><line x2="26" y1="-4" y2="-4" stroke="#6f87bd" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.100 8.500"/><text x="35">radio</text><line x1="84" x2="110" y1="-4" y2="-4" stroke="#a9b9dc" stroke-width="2" stroke-linecap="round"/><text x="119">Internet</text><g transform="translate(192,-5)">${cad}</g><text x="202">chiffré</text></g>`
+  h += `<g font-size="${f - 1}" fill="${J.doux}" transform="translate(${lx - 118},${ly})"><line x2="26" y1="-4" y2="-4" stroke="${TRAIT.cell}" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.100 8.500"/><text x="35">radio</text><line x1="84" x2="110" y1="-4" y2="-4" stroke="${TRAIT.net}" stroke-width="2" stroke-linecap="round"/><text x="119">Internet</text><g transform="translate(192,-5)">${cad}</g><text x="202">chiffré</text></g>`
   s.innerHTML = h; $('#scene').replaceChildren(s)
   s.querySelectorAll('[data-k]').forEach(g => { const ouvrir = () => fiche(g.dataset.k); g.onclick = ouvrir; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir() } } })
-  for (const k in ecrans) ecran(k, ...ecrans[k]); pannes()
+  for (const k in ecrans) ecran(k, ...ecrans[k]); pannes(); legende()
 }
 function fiche(k) {
   const [n, role, fait, prevu] = POSTES[k], d = $('#info'), dl = l => `<dl>${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`
@@ -173,7 +206,7 @@ const ecrans = {}
 function ecran(k, texte, niveau) {
   ecrans[k] = [texte, niveau]; const g = $('#e-' + k); if (!g) return; if (!texte) return g.replaceChildren()
   const f = D.f - 1, l = texte.length * f * .57 + 18, t = f + 11, x = D.w / 2 + 8 - l, y = -D.h / 2 - t / 2
-  g.innerHTML = `<g class="etiq"><rect x="${x}" y="${y}" width="${l}" height="${t}" rx="${t / 2}" fill="${COUL[niveau]}" stroke="#fff" stroke-width="2.500"/><text x="${x + l / 2}" y="${y + t / 2 + f * .35}" text-anchor="middle" font-size="${f}" font-weight="600" fill="#fff">${texte}</text></g>`
+  g.innerHTML = `<g class="etiq"><rect x="${x}" y="${y}" width="${l}" height="${t}" rx="${t / 2}" fill="${FOND_ETIQ[niveau]}" stroke="#fff" stroke-width="2.500"/><text x="${x + l / 2}" y="${y + t / 2 + f * .35}" text-anchor="middle" font-size="${f}" font-weight="600" fill="#fff">${texte}</text></g>`
 }
 function pannes() { for (const [k, l] of Object.entries(SERVICE)) $('#p-' + k)?.classList.toggle('panne', l.some(x => services[x] === false)) }
 
@@ -187,39 +220,99 @@ function glisser(g, a, b, ms) {
     let p = $(`#r-${a}-${b}`), inverse = false; if (!p) { p = $(`#r-${b}-${a}`); inverse = true }
     if (!p) return fin(); const L = p.getTotalLength(), radio = p.classList.contains('radio'), tr = el('path', { d: p.getAttribute('d'), fill: 'none', stroke: radio ? '#fff' : g.coul, 'stroke-width': radio ? 12 : 2.2, 'stroke-linecap': 'round', 'stroke-dasharray': `0 ${L + 9}` })
     if (!g.discret) { if (radio) { const id = 'm' + (++glisser.n), m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: D.vb[2], height: D.vb[3] }); m.append(tr); m.dataset.e = `${a}-${b}`; $('#traces').append(m, el('path', { 'data-e': `${a}-${b}`, class: 'radio', d: p.getAttribute('d'), fill: 'none', stroke: g.coul, 'stroke-width': 4.2, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 9', mask: `url(#${id})` })) } else { tr.dataset.e = `${a}-${b}`; $('#traces').append(tr) } }
+    // Un jeton s'arrête devant la carte, pas dessus : on retire sa demi-taille dans le sens du trajet, à chaque bout
+    const bout = s => { const a = p.getPointAtLength(s), b = p.getPointAtLength(s ? s - 2 : 2); return g.demi ? g.demi[Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? 0 : 1] : 0 }
+    // Passage plus court que le jeton : il se replie en rond, icône seule (la valeur reste dans le récit)
+    const replier = c => { if (g.demi && !!g.replie !== c) { g.replie = c; g.dessiner() } }
+    if (g.demi) { replier(false); if (bout(0) + bout(L) > L) replier(true) }
+    let m0 = bout(0), m1 = bout(L); if (m0 + m1 > L) m0 = m1 = L / 2
     const t0 = performance.now(), d = calme ? 1 : ms / vite
-    const tic = t => { const f = Math.min(1, Math.max(0, (t - t0) / d)), e = f < .5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2, q = p.getPointAtLength(L * (inverse ? 1 - e : e)); g.placer(q.x, q.y); tr.setAttribute('stroke-dasharray', inverse ? `0 ${L * (1 - e)} ${L * e + .1} 9` : `${L * e + .1} ${L + 9}`); if (f < 1) requestAnimationFrame(tic); else { if (radio && !g.discret) p.style.opacity = 0; fin() } }
+    const tic = t => { const f = Math.min(1, Math.max(0, (t - t0) / d)), e = f < .5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2, q = p.getPointAtLength(inverse ? L - m1 - e * (L - m0 - m1) : m0 + e * (L - m0 - m1)); g.placer(q.x, q.y); tr.setAttribute('stroke-dasharray', inverse ? `0 ${L * (1 - e)} ${L * e + .1} 9` : `${L * e + .1} ${L + 9}`); if (f < 1) requestAnimationFrame(tic); else { if (radio && !g.discret) p.style.opacity = 0; fin() } }
     requestAnimationFrame(tic); setTimeout(fin, d + 900)
   })
 }
-// La mesure en route : un point lumineux. Il passe derrière les cartes, sa valeur se lit sous le schéma.
-function bille(coul) {
-  const g = el('g', { class: 'bille' }), o = el('circle', { r: 13, fill: coul, opacity: .18 }), c = el('circle', { r: 6, fill: coul, stroke: '#fff', 'stroke-width': 2 }); g.append(o, c); g.setAttribute('visibility', 'hidden'); $('#points').append(g)
-  g.coul = coul; g.couleur = x => { g.coul = x; o.setAttribute('fill', x); c.setAttribute('fill', x) }
-  g.placer = (x, y) => { g.setAttribute('visibility', 'visible'); g.setAttribute('transform', `translate(${x},${y})`) }; g.oter = () => g.remove(); return g
+// ───── Ce qui circule : une forme par sorte de donnée ─────
+// mesure : capsule, icône de la grandeur et valeur ; « ! » au-dessus d'un seuil ; cadenas et taille tant qu'elle voyage chiffrée
+// accusé radio et prise en charge : capsule cochée ; notification : bulle à cloche, sans valeur médicale
+// récapitulatif : feuille ; flux continu : rond avec un tracé de pouls. Icônes Lucide (ISC).
+const PICTO = {
+  tension: ICONES.capteur,
+  glycemie: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  oxygene: '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',
+  pouls: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  activite: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>',
+  autre: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',
+  cadenas: '<rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  coche: '<path d="M20 6 9 17l-5-5"/>',
+  cloche: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+  feuille: '<path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  flux: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>' }
+const trait = (picto, x, y, t, ep = 2.4) => `<g transform="translate(${x},${y}) scale(${t / 24})" fill="none" stroke="#fff" stroke-width="${ep}" stroke-linecap="round" stroke-linejoin="round">${picto}</g>`
+// sorte : mesure, accuse, prise, notif, recap, flux ; o : picto, texte, niveau, petit (messages en arrière-plan, sous les cartes)
+function jeton(sorte, o = {}) {
+  const petit = !!o.petit, g = el('g', { class: 'jeton', visibility: 'hidden' })
+  ;(o.dans ?? $(petit ? '#vivants' : '#jetons')).append(g)
+  Object.assign(g, { n: o.niveau ?? 'normal', chiffre: null, discret: petit })
+  g.dessiner = pop => {
+    const n = g.n, fond = FOND_ETIQ[n] ?? COUL.normal, picto = g.chiffre ? PICTO.cadenas : PICTO[o.picto] ?? PICTO.autre, texte = g.replie ? '' : g.chiffre ?? o.texte ?? ''
+    g.coul = COUL[n] ?? COUL.normal; g.demi = null
+    if (petit) { g.innerHTML = `<circle r="9.5" fill="${fond}" stroke="#fff" stroke-width="2"/>${trait(picto, -6, -6, 12, 2.6)}`; return }
+    const f = D.f + 1, h = Math.round(f + 13), ic = Math.round(f + 1), pad = 9
+    let tw = 0
+    if (texte) { const t = el('text', { 'font-size': f, 'font-weight': 600 }, texte); g.append(t); tw = t.getComputedTextLength() || texte.length * f * .56; t.remove() }
+    const w = Math.round(texte ? pad * 2 + ic + 5 + tw : h), x0 = -w / 2, y0 = -h / 2, r = sorte === 'notif' ? 7 : sorte === 'recap' ? 3 : h / 2
+    // la forme : la bulle a une pointe, la feuille un coin plié
+    const contour = sorte === 'recap' ? `<path d="M${x0},${y0 + r} q0,-${r} ${r},-${r} H${x0 + w - 8} L${x0 + w},${y0 + 8} V${y0 + h - r} q0,${r} -${r},${r} H${x0 + r} q-${r},0 -${r},-${r} Z"/>`
+      : `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${r}"/>` + (sorte === 'notif' ? `<path d="M${x0 + 9},${y0 + h - 1} v7 l8,-7 Z"/>` : '')
+    g.demi = [w / 2 + 5, h / 2 + 5]
+    const alerte = o.picto !== undefined && sorte === 'mesure' && (n === 'alerte' || n === 'critique')
+    g.innerHTML = `<g class="${pop ? 'pop' : ''}"><rect x="${x0 - 6}" y="${y0 - 6}" width="${w + 12}" height="${h + 12}" rx="${r + 6}" fill="${g.coul}" opacity=".16"/>`
+      + `<g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round">${contour}</g><g fill="${fond}">${contour}</g>`
+      + (sorte === 'recap' ? `<path d="M${x0 + w - 8},${y0} V${y0 + 8} H${x0 + w}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>` : '')
+      + trait(picto, texte ? x0 + pad : -ic / 2, -ic / 2, ic)
+      + (texte ? `<text x="${x0 + pad + ic + 5}" y="${f * .36}" font-size="${f}" font-weight="600" fill="#fff" style="font-variant-numeric:tabular-nums">${texte}</text>` : '')
+      + (alerte ? `<g transform="translate(${x0 + w - 2},${y0 + 1})"><circle r="8.5" fill="#fff" stroke="${fond}" stroke-width="2"/><text y="${f * .36}" text-anchor="middle" font-size="${f}" font-weight="700" fill="${fond}">!</text></g>` : '') + '</g>'
+  }
+  g.niveau = n => { g.n = n; g.dessiner(true) }
+  g.chiffrer = t => { g.chiffre = t; g.dessiner(true) }
+  g.placer = (x, y) => { g.setAttribute('visibility', 'visible'); g.setAttribute('transform', `translate(${x},${y})`) }; g.oter = () => g.remove()
+  g.dessiner(); return g
+}
+// Sous le schéma : ce que veut dire chaque forme
+function legende() {
+  const l = [['mesure', { picto: 'tension', texte: '142/88' }, 'une mesure'], ['mesure', { picto: 'glycemie', texte: '2,14', niveau: 'critique' }, 'au-dessus d\'un seuil'],
+    ['mesure', { picto: 'tension', niveau: 'normal' }, 'chiffrée en route', '8 octets'], ['accuse', { picto: 'coche', texte: 'accusé', niveau: 'prise' }, 'accusé radio'],
+    ['notif', { picto: 'cloche', texte: 'nouvelle alerte', niveau: 'critique' }, 'notification (sans valeur)'], ['prise', { picto: 'coche', texte: 'vue', niveau: 'prise' }, 'prise en charge'],
+    ['recap', { picto: 'feuille', texte: '6 octets', niveau: 'recap' }, 'récapitulatif du jour'], ['flux', { picto: 'flux', niveau: 'flux', petit: true }, 'flux continu']]
+  const b = $('#cles'); b.replaceChildren()
+  for (const [sorte, o, mot, chiffre] of l) {
+    const s = el('svg', { 'aria-hidden': 'true' }), c = document.createElement('span'); c.append(s, mot); b.append(c)
+    const g = jeton(sorte, { ...o, dans: s }); if (chiffre) g.chiffrer(chiffre); g.dessiner(); g.placer(0, 0)
+    const r = g.getBBox(); s.setAttribute('viewBox', `${r.x} ${r.y} ${r.width} ${r.height}`); s.setAttribute('width', r.width * .78); s.setAttribute('height', r.height * .78)
+  }
 }
 // ───── Plusieurs messages à la fois : chacun part dès son arrivée, sur son vrai trajet ─────
 let enRoute = 0
 function compter(d) { enRoute += d; const b = $('#route'); b.textContent = enRoute ? `${enRoute} autre${enRoute > 1 ? 's' : ''} en route` : ''; b.classList.toggle('vide', !enRoute) }
 function eclat(k, coul) { const g = $('#p-' + k + ' .halo'); g?.animate([{ opacity: .3, fill: coul }, { opacity: 0, fill: coul }], { duration: 900 }) }
 async function parcourir(g, ks, ms = 620) { for (let i = 1; i < ks.length; i++) { await glisser(g, ks[i - 1], ks[i], ms * vite); eclat(ks[i], g.coul) } g.remove() }
-function mobile(coul) { const g = el('circle', { r: 5.5, fill: coul, stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' }); g.coul = coul; g.discret = true; g.placer = (x, y) => { g.setAttribute('visibility', 'visible'); g.setAttribute('transform', `translate(${x},${y})`) }; $('#vivants').append(g); return g }
+const mobile = (sorte, picto, niveau) => jeton(sorte, { petit: true, picto, niveau })
 async function trajet(e) {
   compter(1)
   try {
     const radio = e.voie === 'lorawan' ? 'passerelle' : 'tour', src = e.app ? 'tel' : 'pont', push = ['garde', 'notif', 'firebase', 'tour', 'tel']
-    if (e.genre === 'flux') await parcourir(mobile(COUL.prise), ['capteur', 'pont', 'tour', 'verif', 'compare', 'garde'])
-    else if (e.genre === 'recap') await parcourir(mobile(COUL.recap), ['garde', 'compare', 'verif', radio, 'pont'])
-    else if (e.genre === 'prise') { await parcourir(mobile(COUL.prise), ['medecin', 'acces', 'garde']); if (e.joignable) await parcourir(mobile(COUL.prise), push) }
+    if (e.genre === 'flux') await parcourir(mobile('flux', 'flux', 'flux'), ['capteur', 'pont', 'tour', 'verif', 'compare', 'garde'])
+    else if (e.genre === 'recap') await parcourir(mobile('recap', 'feuille', 'recap'), ['garde', 'compare', 'verif', radio, 'pont'])
+    else if (e.genre === 'prise') { await parcourir(mobile('prise', 'coche', 'prise'), ['medecin', 'acces', 'garde']); if (e.joignable) await parcourir(mobile('notif', 'cloche', 'prise'), push) }
     else {
-      const al = e.niveau !== 'normal', c = COUL[e.niveau], tot = al && (e.local || e.radio?.confirmee)
-      await parcourir(mobile(tot ? c : COUL.normal), ['capteur', src, radio, 'verif', 'compare'], 720)
-      await parcourir(mobile(al ? c : COUL.normal), ['compare', 'garde'])
-      await Promise.all([parcourir(mobile(al ? c : COUL.normal), ['garde', 'acces', 'medecin']), al && e.joignable && !e.local && parcourir(mobile(c), push)])
+      const al = e.niveau !== 'normal', c = e.niveau, gr = e.grandeur ?? 'autre', tot = al && (e.local || e.radio?.confirmee)
+      await parcourir(mobile('mesure', gr, tot ? c : 'normal'), ['capteur', src, radio, 'verif', 'compare'], 720)
+      await parcourir(mobile('mesure', gr, al ? c : 'normal'), ['compare', 'garde'])
+      await Promise.all([parcourir(mobile('mesure', gr, al ? c : 'normal'), ['garde', 'acces', 'medecin']), al && e.joignable && !e.local && parcourir(mobile('notif', 'cloche', c), push)])
     }
   } finally { compter(-1) }
 }
-function allumer(k, n) { const g = $('#p-' + k); if (g) { g.style.setProperty('--c', COUL[n]); g.classList.add('vif') } }
+function allumer(k, n) { const g = $('#p-' + k); if (g) { g.style.setProperty('--c', FOND_ETIQ[n]); g.classList.add('vif') } }
 function vif(k, n) { document.querySelectorAll('.poste.vif').forEach(x => x.classList.remove('vif')); for (const x of [].concat(k ?? [])) allumer(x, n) }
 function dire(phrase, sous = '') { $('#phrase').textContent = phrase; $('#sous').textContent = sous }
 // Les contrôles s'affichent un à un, dans l'ordre où le système les fait
@@ -234,53 +327,53 @@ const DUREE = 1400, PAUSE = 950
 
 async function jouerMesure(e, rejeu) {
   const [nom] = QUOI[e.grandeur], n = e.niveau, txt = e.valeur ?? '…', al = n !== 'normal', N = 6, lora = e.voie === 'lorawan', relais = lora ? 'passerelle' : 'tour', R = e.radio ?? {}, lieu = NOMS[e.commune] ?? '', src = e.app ? 'tel' : 'pont'
-  valeur(txt, e.valeur ? `${nom}, ${e.unite}` : nom); const g = bille(COUL.normal); vif('capteur', 'normal'); pas(0, N)
+  valeur(txt, e.valeur ? `${nom}, ${e.unite}` : nom); const g = jeton('mesure', { picto: e.grandeur, texte: e.valeur ?? nom }); vif('capteur', 'normal'); pas(0, N)
   dire(e.differe ? `Renvoi d'une mesure gardée par le ${e.app ? 'smartphone' : 'pont'}` : 'Nouvelle mesure', [lieu, rejeu ? 'rejeu' : performance.now() - e.recu > 6000 ? `reçue il y a ${Math.round((performance.now() - e.recu) / 1000)} s` : ''].filter(Boolean).join(', '))
   await dodo(PAUSE / vite); await glisser(g, 'capteur', src, 600); vif(src, 'normal'); pas(1, N)
   // Premier tri à la source : le pont (trame confirmée) ou l'application (alerte affichée sur place)
   const local = al && (lora ? R.confirmee : !!e.local), montre = e.app && al && (e.local === n || e.local === 'critique')
   if (lora || e.app || local) await cocher(`Traitement dans le ${e.app ? 'smartphone' : 'pont'}`, e.app ? ['identifiant unique', ...(local ? ['seuil dépassé', 'patient prévenu'] : ['gardée si coupure'])] : lora ? ['numérotée', 'gardée dans le journal', local ? 'seuil dépassé' : 'sous le seuil'] : ['seuil dépassé'])
-  if (local) { g.couleur(COUL[n]); vif(src, n); ecran(src, txt, n) }
+  if (local) { g.niveau(n); vif(src, n); ecran(src, txt, n) }
   dire(lora ? 'Émission radio du pont' : e.app ? 'Envoi par le smartphone' : 'Envoi par le pont', lora ? `${R.octets ?? 8} octets, chiffrés, trame ${R.confirmee ? 'confirmée' : 'non confirmée'}` : 'HTTPS')
-  await glisser(g, src, relais, DUREE * 1.2); vif(relais, local ? n : lora ? 'lora' : 'normal')
-  if (lora) { dire('Réception par la passerelle', R.rssi != null ? `${String(Math.round(R.rssi)).replace('-', '−')} dBm, SNR ${String(R.snr).replace('.', ',')} dB, SF${R.sf}` : ''); await dodo(PAUSE * 1.3 / vite); await cocher('Serveur réseau ChirpStack', ['intégrité', 'compteur anti-rejeu', 'déchiffrement', ...(R.confirmee ? ['accusé au pont'] : [])]); if (R.confirmee) { const c = bille(COUL.prise); await glisser(c, relais, src, 900); c.oter(); ecran(src, 'accusé reçu', 'prise'); await dodo(PAUSE * .5 / vite) } }
+  g.chiffrer(lora ? `${R.octets ?? 8} octets` : 'HTTPS'); await glisser(g, src, relais, DUREE * 1.2); vif(relais, local ? n : lora ? 'lora' : 'normal')
+  if (lora) { dire('Réception par la passerelle', R.rssi != null ? `${String(Math.round(R.rssi)).replace('-', '−')} dBm, SNR ${String(R.snr).replace('.', ',')} dB, SF${R.sf}` : ''); await dodo(PAUSE * 1.3 / vite); await cocher('Serveur réseau ChirpStack', ['intégrité', 'compteur anti-rejeu', 'déchiffrement', ...(R.confirmee ? ['accusé au pont'] : [])]); g.chiffrer(null); if (R.confirmee) { const c = jeton('accuse', { picto: 'coche', texte: 'accusé', niveau: 'prise' }); await glisser(c, relais, src, 900); c.oter(); ecran(src, 'accusé reçu', 'prise'); await dodo(PAUSE * .5 / vite) } }
   else { dire('Réseau de l\'opérateur', 'antenne 4G'); await dodo(PAUSE * .5 / vite) }
-  dire('Passage au serveur', lora ? 'réseau local ici, Internet au déploiement' : 'Internet'); await glisser(g, relais, 'verif', 1500); vif('verif', local ? n : 'normal'); pas(2, N); await cocher('Vérification', lora ? ['connecteur autorisé', 'pont connu', 'valeur plausible', 'pas de doublon'] : ['TLS', 'débit', 'compte reconnu', 'valeur plausible', 'pas de doublon'])
+  dire('Passage au serveur', lora ? 'réseau local ici, Internet au déploiement' : 'Internet'); await glisser(g, relais, 'verif', 1500); vif('verif', local ? n : 'normal'); g.chiffrer(null); pas(2, N); await cocher('Vérification', lora ? ['connecteur autorisé', 'pont connu', 'valeur plausible', 'pas de doublon'] : ['TLS', 'débit', 'compte reconnu', 'valeur plausible', 'pas de doublon'])
   await glisser(g, 'verif', 'compare', 600); vif('compare', n); pas(3, N)
   const u = e.grandeur === 'glycemie' ? ' g/L' : ''
-  if (al) { g.couleur(COUL[n]); valeur(txt, `${nom}, ${e.unite}`, n); dire(n === 'critique' ? 'Valeur critique' : 'Valeur à surveiller', `${e.compare}${u}, seuil ${e.seuil}${u}`) } else dire('Valeur normale', '')
+  if (al) { g.niveau(n); valeur(txt, `${nom}, ${e.unite}`, n); dire(n === 'critique' ? 'Valeur critique' : 'Valeur à surveiller', `${e.compare}${u}, seuil ${e.seuil}${u}`) } else dire('Valeur normale', '')
   await dodo(PAUSE * 1.4 / vite); await glisser(g, 'compare', 'garde', 600); vif('garde', n); pas(4, N)
   dire(al ? 'Enregistrement de la mesure et de l\'alerte' : 'Enregistrement de la mesure', e.differe ? 'mesure différée' : `${temps(e.delai_s)} après la mesure`); await dodo(PAUSE * 1.2 / vite)
   const medecin = async () => { await glisser(g, 'garde', 'acces', 600); await glisser(g, 'acces', 'medecin', 900); g.oter() }
   if (al) {
     const pousser = e.joignable && !montre; dire(pousser ? 'Alerte au médecin et au patient' : 'Alerte au médecin', pousser ? '' : montre ? 'patient déjà prévenu par son smartphone' : e.app ? 'smartphone non connecté' : 'patient sans smartphone, à appeler'); pas(5, N); await dodo(PAUSE * .8 / vite)
     const l = [medecin().then(() => { ecran('medecin', e.valeur, n); allumer('medecin', n) })]
-    if (pousser) l.push(prevenir(bille(COUL[n]), n).then(() => ecran('tel', 'nouvelle alerte', n)))
+    if (pousser) l.push(prevenir(n, 'nouvelle alerte').then(() => ecran('tel', 'nouvelle alerte', n)))
     await Promise.all(l); vif(pousser || montre ? ['medecin', 'tel'] : 'medecin', n)
   } else { pas(5, N); await medecin(); ecran('medecin', txt, 'normal'); vif('medecin', 'normal'); dire('Mesure au dossier', '') }
   pas(6, N); await dodo(PAUSE * 1.8 / vite)
 }
 // Le message au patient : serveur, Firebase sur Internet, antenne, smartphone
-async function prevenir(g, n) { for (const [a, b, ms] of [['garde', 'notif', 800], ['notif', 'firebase', 900], ['firebase', 'tour', 600], ['tour', 'tel', 900]]) { await glisser(g, a, b, ms); allumer(b, n) } g.oter() }
+async function prevenir(n, texte) { const g = jeton('notif', { picto: 'cloche', texte, niveau: n }); for (const [a, b, ms] of [['garde', 'notif', 800], ['notif', 'firebase', 900], ['firebase', 'tour', 600], ['tour', 'tel', 900]]) { await glisser(g, a, b, ms); allumer(b, n) } g.oter() }
 async function jouerPrise(e) {
   valeur('✓', 'prise en charge', 'prise'); vif('medecin', 'prise'); pas(0, 4); dire('Prise en charge par le médecin', NOMS[e.commune] ?? ''); await dodo(PAUSE * 1.2 / vite); ecran('medecin', 'prise en charge', 'prise')
-  const g = bille(COUL.prise); await glisser(g, 'medecin', 'acces', 900); vif('acces', 'prise'); pas(1, 4); await cocher('Contrôle d\'accès', ['compte', 'rôle de médecin', 'même département'])
+  const g = jeton('prise', { picto: 'coche', texte: 'vue', niveau: 'prise' }); await glisser(g, 'medecin', 'acces', 900); vif('acces', 'prise'); pas(1, 4); await cocher('Contrôle d\'accès', ['compte', 'rôle de médecin', 'même département'])
   await glisser(g, 'acces', 'garde', 600); vif('garde', 'prise'); pas(2, 4); dire('Enregistrement', 'nom du médecin et heure'); await dodo(PAUSE / vite)
-  if (e.joignable) { pas(3, 4); dire('Notification au patient', 'un médecin a vu votre alerte'); await prevenir(g, 'prise'); ecran('tel', 'alerte vue', 'prise'); vif(['medecin', 'tel'], 'prise'); dire('Patient prévenu', '') }
+  if (e.joignable) { pas(3, 4); dire('Notification au patient', 'un médecin a vu votre alerte'); g.oter(); await prevenir('prise', 'alerte vue'); ecran('tel', 'alerte vue', 'prise'); vif(['medecin', 'tel'], 'prise'); dire('Patient prévenu', '') }
   else { g.oter(); dire('Alerte prise en charge', 'appel du médecin au patient') }
   pas(4, 4); await dodo(PAUSE * 1.8 / vite)
 }
 async function jouerRecap(e) {
   const relais = e.voie === 'lorawan' ? 'passerelle' : 'tour'
   valeur('6', 'octets', ''); vif('garde', 'recap'); pas(0, 3); dire('Récapitulatif quotidien', `dernier numéro reçu : ${e.dernier}`)
-  const g = bille(COUL.recap); await dodo(PAUSE / vite); for (const [a, b] of [['garde', 'compare'], ['compare', 'verif'], ['verif', relais], [relais, 'pont']]) { await glisser(g, a, b, a === 'verif' ? 1300 : 700); allumer(b, 'recap') }
+  const g = jeton('recap', { picto: 'feuille', texte: '6 octets', niveau: 'recap' }); await dodo(PAUSE / vite); for (const [a, b] of [['garde', 'compare'], ['compare', 'verif'], ['verif', relais], [relais, 'pont']]) { await glisser(g, a, b, a === 'verif' ? 1300 : 700); allumer(b, 'recap') }
   vif('pont', 'recap'); pas(3, 3); g.oter(); dire('Récapitulatif reçu par le pont', e.manquants ? `${e.manquants} manquante${e.manquants > 1 ? 's' : ''}` : 'aucune manquante'); await dodo(PAUSE * 1.8 / vite)
 }
 
 // ───── La file : une histoire à la fois, les urgences d'abord ─────
 const file = []; let occupe = false, derniere = null
 const poids = e => e.genre === 'prise' ? 0 : e.genre === 'mesure' && e.niveau !== 'normal' ? 1 : e.genre === 'recap' ? 2 : 3
-function neuf() { for (const i of ['points', 'traces']) $('#' + i)?.replaceChildren(); document.querySelectorAll('#scene .radio').forEach(p => p.style.opacity = ''); vif(null); for (const k of ['medecin', 'tel', 'pont']) ecran(k, '') }
+function neuf() { for (const i of ['jetons', 'traces']) $('#' + i)?.replaceChildren(); document.querySelectorAll('#scene .radio').forEach(p => p.style.opacity = ''); vif(null); for (const k of ['medecin', 'tel', 'pont']) ecran(k, '') }
 let repos = 0
 async function derouler() {
   if (occupe) return; occupe = true; clearTimeout(repos)
@@ -291,6 +384,7 @@ async function derouler() {
     try { if (e.genre === 'mesure') { await jouerMesure(e, e.rejeu); if (!e.rejeu) { derniere = e; $('#revoir').disabled = false } } else if (e.genre === 'prise') await jouerPrise(e); else await jouerRecap(e) } catch (err) { console.error(err) }
   }
   occupe = false
+  if (disposition() !== D) { decor(); if (res) preparer() }   // la largeur a changé pendant l'animation : bonne disposition dès qu'elle est finie
   repos = setTimeout(() => { neuf(); pas(0, 0); valeur('', '', 'repos'); dire('En attente', '') }, 9000)
 }
 $('#revoir').onclick = () => { if (derniere) { file.push({ ...derniere, rejeu: true }); derouler() } }
@@ -336,20 +430,25 @@ function preparer() {
   geo = { W, H, dpr, X: o => (o - x0) * k * s, Y: a => H - (a - y0) * s, cumul }
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'
   fondCarte = document.createElement('canvas'); fondCarte.width = cv.width; fondCarte.height = cv.height; const f = fondCarte.getContext('2d'); f.scale(dpr, dpr); const c = Math.max(1.4, 500 / 111320 * s * 1.04)
-  for (const m of M) { f.globalAlpha = .3 + .7 * Math.min(1, Math.sqrt(m[2] / 25)); f.fillStyle = m[3] ? '#df9468' : '#a3b8df'; f.fillRect(geo.X(m[0]) - c / 2, geo.Y(m[1]) - c / 2, c, c) }
-  f.globalAlpha = 1; for (const m of M) if (m[4]) { const x = geo.X(m[0]), y = geo.Y(m[1]); f.beginPath(); f.moveTo(x, y - 3.2); f.lineTo(x + 2.9, y + 2.2); f.lineTo(x - 2.9, y + 2.2); f.closePath(); f.fillStyle = '#7a3208'; f.fill(); f.strokeStyle = '#fff'; f.lineWidth = .5; f.stroke() }
+  for (const m of M) { f.globalAlpha = .3 + .7 * Math.min(1, Math.sqrt(m[2] / 25)); f.fillStyle = m[3] ? J['reseau-lora'] : J['reseau-4g']; f.fillRect(geo.X(m[0]) - c / 2, geo.Y(m[1]) - c / 2, c, c) }
+  f.globalAlpha = 1; for (const m of M) if (m[4]) { const x = geo.X(m[0]), y = geo.Y(m[1]); f.beginPath(); f.moveTo(x, y - 3.2); f.lineTo(x + 2.9, y + 2.2); f.lineTo(x - 2.9, y + 2.2); f.closePath(); f.fillStyle = J.passerelle; f.fill(); f.strokeStyle = '#fff'; f.lineWidth = .5; f.stroke() }
   const pts = (etat?.ponts ?? []).map(p => position(p.code, p.commune)).filter(Boolean).map(m => [geo.X(m[0]), geo.Y(m[1])])
-  f.font = `500 ${W > 400 ? 13.5 : 12}px Fira`; f.textAlign = 'center'; f.textBaseline = 'middle'
-  for (const m of Object.values(res.communes)) { const w = f.measureText(m.nom).width + 10, [x, y] = [[0, -17], [0, 19], [0, -38], [0, 40], [-52, 0], [52, 0], [-56, -26], [56, -26], [-56, 28], [56, 28]].map(([dx, dy], i) => { const a = Math.min(Math.max(geo.X(m.lon) + dx, w / 2 + 2), W - w / 2 - 2), b = geo.Y(m.lat) + dy; return [a, b, i + 100 * pts.filter(([u, v]) => Math.abs(u - a) < w / 2 + 11 && Math.abs(v - b) < 23).length] }).sort((a, b) => a[2] - b[2])[0]; f.fillStyle = 'rgba(249,248,245,.88)'; f.beginPath(); f.roundRect(x - w / 2, y - 9, w, 18, 5); f.fill(); f.fillStyle = '#232830'; f.fillText(m.nom, x, y + 1) }
+  f.font = `500 ${W > 400 ? 13.5 : 12.5}px Fira`; f.textAlign = 'center'; f.textBaseline = 'middle'
+  for (const m of Object.values(res.communes)) { const w = f.measureText(m.nom).width + 10, [x, y] = [[0, -17], [0, 19], [0, -38], [0, 40], [-52, 0], [52, 0], [-56, -26], [56, -26], [-56, 28], [56, 28]].map(([dx, dy], i) => { const a = Math.min(Math.max(geo.X(m.lon) + dx, w / 2 + 2), W - w / 2 - 2), b = geo.Y(m.lat) + dy; return [a, b, i + 100 * pts.filter(([u, v]) => Math.abs(u - a) < w / 2 + 11 && Math.abs(v - b) < 23).length] }).sort((a, b) => a[2] - b[2])[0]; f.globalAlpha = .9; f.fillStyle = '#fff'; f.beginPath(); f.roundRect(x - w / 2, y - 9, w, 18, 5); f.fill(); f.globalAlpha = 1; f.fillStyle = J.encre; f.fillText(m.nom, x, y + 1) }
 }
 function peindre(t) {
   if (fondCarte && etat) {
     const cv = $('#terr'), g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(fondCarte, 0, 0); g.scale(geo.dpr, geo.dpr)
-    for (const p of etat.ponts) { const m = position(p.code, p.commune); if (!m) continue; const x = geo.X(m[0]), y = geo.Y(m[1]); g.beginPath(); g.arc(x, y, 5.6, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = p.niveau === 'normal' ? '#232830' : COUL[p.niveau]; g.fill() }
+    for (const p of etat.ponts) { const m = position(p.code, p.commune); if (!m) continue; const x = geo.X(m[0]), y = geo.Y(m[1]); g.beginPath(); g.arc(x, y, 5.6, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = p.niveau === 'normal' ? J.encre : COUL[p.niveau]; g.fill() }
     for (let i = pings.length - 1; i >= 0; i--) { const p = pings[i], f = (t - p.t) / 3200; if (f > 1) { pings.splice(i, 1); continue } const m = position(p.code, p.com); if (!m) continue; for (const d of [0, .28]) { const q = (f - d) / .72; if (q < 0 || q > 1) continue; g.globalAlpha = 1 - q; g.strokeStyle = COUL[p.n]; g.lineWidth = 2; g.beginPath(); g.arc(geo.X(m[0]), geo.Y(m[1]), 6 + q * 32, 0, 7); g.stroke() } g.globalAlpha = 1 }
   }
   requestAnimationFrame(peindre)
 }
+// Situer l'étude : le Bénin, l'Atlantique en foncé (contour du Bénin : WorldPop 2020)
+function situer(j, h = 92) { const k = Math.cos(9.3 * Math.PI / 180), b = j.benin, xs = b.map(p => p[0]), ys = b.map(p => p[1]), x0 = Math.min(...xs), y1 = Math.max(...ys), s = h / (y1 - Math.min(...ys)), w = (Math.max(...xs) - x0) * k * s, P = l => l.map(([x, y]) => ((x - x0) * k * s).toFixed(1) + ',' + ((y1 - y) * s).toFixed(1)).join(' ')
+  return `<svg width="${Math.ceil(w + 4)}" height="${h + 4}" viewBox="-2 -2 ${(w + 4).toFixed(1)} ${h + 4}" aria-hidden="true"><polygon points="${P(b)}" fill="#eef1f5" stroke="#98a1ae" stroke-width="1"/><polygon points="${P(j.atlantique)}" fill="#18212f"/></svg><span>Bénin</span>` }
+fetch('localisation.json').then(r => r.json()).then(j => { $('#situer').innerHTML = situer(j) }).catch(() => {});
 decor(); document.fonts.ready.then(() => fetch('carte_reseau.json')).then(r => r.json()).then(j => { res = j; preparer() }); requestAnimationFrame(peindre)
+setInterval(() => { if (!occupe && disposition() !== D) { decor(); if (res) preparer() } }, 2000)   // filet : la disposition suit toujours la largeur réelle, même si le cadre a été dimensionné après le chargement
 let larg = innerWidth; addEventListener('resize', () => { if (innerWidth === larg) return; larg = innerWidth; if (disposition() !== D && !occupe) decor(); if (res) preparer() })
 </script></body></html>

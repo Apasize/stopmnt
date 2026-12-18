@@ -50,7 +50,7 @@ def cout(central, config, out):
         lo = (val(c, "scénario bas", "LoRa sous convention"), val(c, "scénario haut", "LoRa sous convention"))
         ce = (val(c, "scénario bas", "cellulaire sous convention"), val(c, "scénario haut", "cellulaire sous convention"))
         ax.barh(y + 0.15, lo[1] - lo[0], left=lo[0], height=0.24, color=ORANGE, label="LoRaWAN privé avec secours" if i == 0 else None)
-        ax.barh(y - 0.15, ce[1] - ce[0], left=ce[0], height=0.24, color=BLEU, label="cellulaire avec secours" if i == 0 else None)
+        ax.barh(y - 0.15, ce[1] - ce[0], left=ce[0], height=0.24, color=BLEU, label="4G avec secours" if i == 0 else None)
         d, k = part(c, "Monte-Carlo, scénario bas détaillé"), part(c, "Monte-Carlo, Kerlink 10 %")
         ax.text(116, y, f"{fr(100 * d)} % | {fr(100 * k)} %", va="center", color=ORANGE if d >= 0.5 else BLEU, fontweight="bold")
         ax.text(-2, y + 0.1, NOMS[c], ha="right", va="center", color=ENCRE, fontweight="bold")
@@ -187,7 +187,7 @@ def carte(mailles, out, nom="carte_optimisation.png"):
     fig, ax = plt.subplots(figsize=(7.4, 6.2))
     t = d["patients"] / d["patients"].max()
     tailles = 2 + 40 * t ** 0.5
-    for v, c, lab in ((0, BLEU, "mailles servies en cellulaire"), (1, ORANGE, "mailles servies en LoRaWAN")):
+    for v, c, lab in ((0, BLEU, "mailles servies en 4G"), (1, ORANGE, "mailles servies en LoRaWAN")):
         k = d["lora"] == v
         ax.scatter(d["x_m"][k] / 1000, d["y_m"][k] / 1000, s=tailles[k], c=c, alpha=0.45, linewidths=0, label=lab)
     k = d["site"] == 1
@@ -281,7 +281,7 @@ def architecture_logique(out):
     fig, ax = plt.subplots(figsize=(10.4, 5.6))
     ax.set_xlim(0, 13); ax.set_ylim(0, 7); ax.axis("off")
     C = [("Acquisition", ["Capteurs BLE", "Health Connect"], BLEU),
-         ("Intermédiaire", ["Smartphone (application)", "Pont LoRaWAN", "Pont cellulaire"], ENCRE),
+         ("Intermédiaire", ["Smartphone (application)", "Pont LoRaWAN", "Pont 4G"], ENCRE),
          ("Transport", ["Cellulaire ou Wi-Fi, HTTPS", "LoRaWAN, ChirpStack", "4G/2G, MQTT sur TLS"], ORANGE),
          ("Ingestion", ["API FastAPI", "Courtier et worker"], ENCRE),
          ("Stockage", ["PostgreSQL : comptes, mesures, alertes", "InfluxDB : séries temporelles"], "#2f7d4f"),
@@ -305,7 +305,7 @@ def architecture_hybride(out):
     fig, ax = plt.subplots(figsize=(10.8, 5.2))
     ax.set_xlim(0, 14); ax.set_ylim(0, 6.6); ax.axis("off")
     boite(ax, 0.1, 2.5, 2.1, 1.6, "Capteur\nou montre", "BLE", ENCRE)
-    V_ = [(5.3, "Smartphone du patient", "application, file locale", BLEU), (3.3, "Pont cellulaire", "journal local, zones dispersées", ENCRE), (1.3, "Pont LoRaWAN", "journal local, zones groupées", ORANGE)]
+    V_ = [(5.3, "Smartphone du patient", "application, file locale", BLEU), (3.3, "Pont 4G", "journal local, zones dispersées", ENCRE), (1.3, "Pont LoRaWAN", "journal local, zones groupées", ORANGE)]
     R_ = [(5.3, "Cellulaire ou Wi-Fi", "HTTPS", BLEU), (3.3, "4G avec repli 2G", "MQTT sur TLS", ENCRE), (1.3, "Passerelles partagées", "LoRaWAN puis 4G", ORANGE)]
     for (y, t, st, c), (y2, t2, st2, c2) in zip(V_, R_):
         boite(ax, 3.1, y - 0.6, 3.0, 1.2, t, st, c)

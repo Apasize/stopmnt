@@ -1,11 +1,12 @@
 // src/pages/Rapports.jsx : chiffres d'ensemble par département, sans aucun nom
 import { useEffect, useState } from 'react'
-import { Download } from 'lucide-react'
+import { Activity, AlertTriangle, Download, HeartPulse, Users } from 'lucide-react'
 import api from '../api/client'
-import { Bouton, Card, Spinner, Titre } from '../components/ui'
+import { Bouton, Card, CardHeader, Chiffre, Spinner, Tableau } from '../components/ui'
+import { cv } from '../lib/charte'
 import { DEPTS, nombre } from '../lib/metier'
 
-const COL = [['nb_patients', 'Patients suivis', '#7d93c4'], ['nb_mesures', 'Mesures reçues', '#7d93c4'], ['surveiller', 'Alertes à surveiller', '#b9b4a6'], ['critiques', 'Alertes critiques', '#b3161b']]
+const COL = [['nb_patients', 'Patients suivis', 'bleu-doux', Users, 'bleu'], ['nb_mesures', 'Mesures reçues', 'bleu-doux', Activity, 'bleu'], ['surveiller', 'Alertes à surveiller', 'veille-point', HeartPulse, 'veille'], ['critiques', 'Alertes critiques', 'grave', AlertTriangle, 'grave']]
 export default function Rapports() {
   const [lignes, setLignes] = useState(null)
   useEffect(() => {
@@ -20,10 +21,12 @@ export default function Rapports() {
   }
   return (
     <div className="space-y-5">
-      <Titre action={<Bouton secondaire onClick={exporter}><Download size={15} />Exporter</Bouton>}>Rapports</Titre>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{COL.map(([k, t]) => <Card key={k} className="px-5 py-4"><p className="text-[14px] text-doux">{t}</p><p className={`text-[20px] font-semibold tabular-nums leading-tight `}>{nombre(tot(k))}</p></Card>)}</div>
-      <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[560px] text-[14.5px]"><thead><tr className="text-left text-doux text-[13.5px]"><th className="px-5 py-3 font-medium">Département</th>{COL.map(c => <th key={c[0]} className="px-5 font-medium w-[21%]">{c[1]}</th>)}</tr></thead>
-        <tbody>{lignes.map(l => <tr key={l.d} className="border-t border-ligne"><td className="px-5 py-3 font-medium">{DEPTS[l.d]}</td>{COL.map(([k, , c]) => <td key={k} className="px-5"><span className="font-semibold tabular-nums">{nombre(l[k] ?? 0)}</span><span className="block h-1 rounded-full mt-1.5 bg-fond"><i className="block h-1 rounded-full" style={{ width: `${Math.max(l[k] ? 3 : 0, 100 * (l[k] ?? 0) / Math.max(1, ...lignes.map(x => x[k] ?? 0)))}%`, background: c }} /></span></td>)}</tr>)}</tbody></table></div></Card>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{COL.map(([k, t, , Icon, ton]) => <Chiffre key={k} Icon={Icon} ton={ton} valeur={nombre(tot(k))} libelle={t} />)}</div>
+      <Card className="overflow-hidden"><CardHeader title="Par département" sous="Chiffres agrégés, sans aucun nom de patient"
+        action={<Bouton variante="secondaire" taille="sm" onClick={exporter}><Download size={15} />Exporter</Bouton>} />
+        <Tableau min={560} entetes={['Département', ...COL.map(c => [c[1], 'w-[21%]'])]}>
+        {lignes.map(l => <tr key={l.d}><td className="font-medium">{DEPTS[l.d]}</td>{COL.map(([k, , c]) => <td key={k}><span className="font-semibold tabular-nums">{nombre(l[k] ?? 0)}</span><span className="block h-1 rounded-full mt-1.5 bg-neutre-pale"><i className="block h-1 rounded-full" style={{ width: `${Math.max(l[k] ? 3 : 0, 100 * (l[k] ?? 0) / Math.max(1, ...lignes.map(x => x[k] ?? 0)))}%`, background: cv(c) }} /></span></td>)}</tr>)}
+      </Tableau></Card>
     </div>
   )
 }

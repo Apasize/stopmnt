@@ -50,8 +50,9 @@ export function SuiviProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    if (!actif) { setEtat(null); setAlertes(null); setAnnonces([]); vues.current = null; return }
-    recharger()
+    if (!actif) { vues.current = null; return }
+    // recharger() n'écrit l'état qu'après la réponse du serveur, jamais pendant l'effet
+    recharger() // eslint-disable-line react-hooks/set-state-in-effect
     const id = setInterval(recharger, PERIODE)
     return () => clearInterval(id)
   }, [actif, recharger])
@@ -66,11 +67,12 @@ export function SuiviProvider({ children }) {
     recharger()
   }, [alertes, recharger])
 
+  // Hors session (déconnexion, épidémiologiste) : rien de ce qui a été lu n'est montré
   const v = useMemo(() => ({
-    etat, alertes: alertes ?? [], pret: !!(etat && alertes), enLigne, annonces,
-    aVoir: parPatient(alertes ?? []), patients: etat?.ponts ?? [],
+    etat: actif ? etat : null, alertes: actif ? alertes ?? [] : [], pret: !!(actif && etat && alertes), enLigne, annonces: actif ? annonces : [],
+    aVoir: parPatient(actif ? alertes ?? [] : []), patients: actif ? etat?.ponts ?? [] : [],
     fermerAnnonce: id => setAnnonces(l => l.filter(a => a.id !== id)), prendreEnCharge, recharger, pris, fermerPris: () => setPris(null),
-  }), [etat, alertes, enLigne, annonces, prendreEnCharge, recharger, pris])
+  }), [actif, etat, alertes, enLigne, annonces, prendreEnCharge, recharger, pris])
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>
 }
 export const useSuivi = () => useContext(Ctx)

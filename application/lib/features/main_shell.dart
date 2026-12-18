@@ -12,6 +12,8 @@ import '../core/providers/connectivite_provider.dart';
 import '../core/providers/health_connect_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/alerte_banner.dart';
+import '../core/services/notification_service.dart';
+import '../core/services/seuils.dart';
 
 class MainShell extends StatefulWidget {
   final Widget child;
@@ -36,6 +38,15 @@ class _MainShellState extends State<MainShell> {
       _alertesProvider = context.read<AlertesProvider>();
       _alertesProvider!.addListener(_onAlertesChange);
       _alertesProvider!.demarrerPoll();
+      // Alerte calculée par le téléphone, application ouverte : la bannière seule.
+      NotificationService.onBanniere = (AlerteLocale a) {
+        if (mounted) {
+          _afficherBanner(Alerte(
+            id: -1, capteur: '', niveau: a.niveau, message: a.message,
+            timestamp: DateTime.now(), acquittee: false,
+          ));
+        }
+      };
       // Différé : charger() notifie, interdit pendant didChangeDependencies
       final hc = context.read<HealthConnectProvider>();
       Future.microtask(hc.reprendrePoll);
@@ -44,6 +55,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    NotificationService.onBanniere = null;
     _alertesProvider?.removeListener(_onAlertesChange);
     _alertesProvider?.arreterPoll();
     for (final e in _bannerEntries) {

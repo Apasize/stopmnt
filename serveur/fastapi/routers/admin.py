@@ -10,10 +10,11 @@ from typing import Literal
 
 from config import settings
 from database import get_db, get_redis
+from models.patient import PatientRegister
 from models.seuils import SeuilsPatient
 from models.utilisateur import UtilisateurCreate
 from services.alerte_service import notifier, seuils_du_patient
-from services.auth_service import hacher_password
+from services.auth_service import hacher_password, generer_patient_id
 from middleware.security import verifier_role, verifier_perimetre_patient
 
 router = APIRouter()
@@ -89,6 +90,34 @@ async def lister_patients(
         )
 
     return [dict(r) for r in rows]
+
+@router.post("/patients", status_code=status.HTTP_201_CREATED)
+async def inscrire_patient(
+    data : PatientRegister,
+    user : dict = Depends(verifier_role("admin", "medecin")),
+    db   : asyncpg.Connection = Depends(get_db)
+):
+    """
+    Inscription d'un patient par son soignant (parcours « Nouveau patient » de la plateforme).
+    Le médecin n'inscrit que dans son département ; l'administrateur partout.
+    Le mot de passe est provisoire : la plateforme le remet au patient une seule fois.
+    """
+    if user["role"] != "admin" and data.departement != user.get("departement"):
+        raise HTTPException(status_code=403, detail="Patients hors de votre département")
+    email = data.email.lower()
+    if await db.fetchval("SELECT 1 FROM patients WHERE lower(email) = $1 UNION SELECT 1 FROM utilisateurs WHERE lower(email) = $1", email):
+        raise HTTPException(status_code=409, detail="Email déjà utilisé")
+    patient_id = generer_patient_id(data.departement)
+    async with db.transaction():
+        await db.execute(
+            """INSERT INTO patients (patient_id, email, password_hash, nom, prenom, date_naissance, departement, telephone, commune)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)""",
+            patient_id, email, hacher_password(data.password), data.nom, data.prenom,
+            data.date_naissance, data.departement, data.telephone, data.commune)
+        await db.execute("INSERT INTO audit_logs (utilisateur_id, patient_id, action, details) VALUES ($1, $2, $3, $4)",
+                         user["user_id"], patient_id, "patient_created", json.dumps({"par": user["role"]}))
+    return {"message": "Patient inscrit", "patient_id": patient_id}
+
 
 @router.get("/rapport/{departement}")
 async def rapport_departement(

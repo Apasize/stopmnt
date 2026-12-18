@@ -4,22 +4,16 @@ import api from '../api/client'
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser]       = useState(null)
+  // La session gardée dans le navigateur se lit dès le premier rendu
+  const [user, setUser]       = useState(() => localStorage.getItem('token') && JSON.parse(localStorage.getItem('user') ?? 'null'))
   const [profil, setProfil]   = useState(null)
-  const [loading, setLoading] = useState(true)
+  const loading = false
 
   const chargerProfil = () => api.get('/auth/me').then(r => setProfil(r.data)).catch(() => {})
 
   useEffect(() => {
-    const token    = localStorage.getItem('token')
-    const userData = localStorage.getItem('user')
-    if (token && userData) {
-      const u = JSON.parse(userData)
-      setUser(u)
-      if (u.role !== 'patient') chargerProfil()
-    }
-    setLoading(false)
-  }, [])
+    if (user && user.role !== 'patient') chargerProfil()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- une fois, au chargement ; login() recharge ensuite
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password })

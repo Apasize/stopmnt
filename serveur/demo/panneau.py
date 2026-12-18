@@ -32,7 +32,7 @@ TEL = {k: ["tel", *ACTIONS[k]] for k in ("normal", "critique", "tension", "glyce
 
 FLOTTE = {"proc": None, "journal": [], "debut": None, "duree": None}
 VERROU = threading.Lock()
-MUR = {"proc": None, "cote": None, "fait": 0, "total": 30, "erreur": None}
+MUR = {"proc": None, "cote": None, "fait": 0, "total": 30, "erreur": None, "signal": None, "eveil": None}
 
 
 def lire_mur(proc):
@@ -42,8 +42,10 @@ def lire_mur(proc):
         m = re.match(r"\s*(\d+)/(\d+) ", l)
         if m:
             MUR["fait"] = int(m[1])
+        if l.startswith("SIGNAL"):
+            MUR["signal"] = {"v": None if "rien" in l else int(l.split()[1]), "t": time.time()}
         derniere = l.strip() or derniere
-    if proc.wait():
+    if proc.wait() > 0:         # arrêt demandé : code négatif, pas une erreur
         MUR["erreur"] = derniere
 
 
@@ -81,12 +83,16 @@ def etat_telephone():
     """Joignabilité réelle du téléphone : un ping Tailscale (2 s au plus), pas le statut
     du plan de contrôle, qui met plusieurs minutes à déclarer un appareil hors ligne."""
     t = subprocess.run(["tailscale", "status"], capture_output=True, text=True).stdout
-    ligne = next((l for l in t.splitlines() if "android" in l), "")
-    if not ligne:
+    lignes = [l for l in t.splitlines() if "android" in l]
+    if not lignes:
         return {"vu": False, "en_ligne": False, "detail": "téléphone absent du réseau Tailscale"}
-    ip = ligne.split()[0]
-    p = subprocess.run(["tailscale", "ping", "--c", "1", "--timeout", "2s", ip], capture_output=True, text=True)
-    m = re.search(r"pong from \S+ \(\S+\) via (\S+(?: \S+)?) in (\d+(?:\.\d+)?)ms", p.stdout)
+    # Plusieurs téléphones peuvent être sur le réseau (celui de la démo, celui d'un patient) : le premier qui répond compte
+    m = None
+    for ligne in lignes:
+        p = subprocess.run(["tailscale", "ping", "--c", "1", "--timeout", "2s", ligne.split()[0]], capture_output=True, text=True)
+        m = re.search(r"pong from \S+ \(\S+\) via (\S+(?: \S+)?) in (\d+(?:\.\d+)?)ms", p.stdout)
+        if m:
+            break
     if not m:
         return {"vu": True, "en_ligne": False, "detail": "injoignable : Tailscale coupé ou téléphone hors réseau"}
     via, ms = m.group(1), float(m.group(2))
@@ -136,7 +142,8 @@ class Gestion(BaseHTTPRequestHandler):
         if self.path.startswith("/mur/etat"):
             import mesure_radio
             q = {k: v[0] for k, v in urllib.parse.parse_qs(self.path.partition("?")[2]).items()}; m = MUR["proc"]
-            return self.envoyer(200, {"en_cours": MUR["cote"] if m and m.poll() is None else None, "fait": MUR["fait"], "erreur": MUR["erreur"],
+            return self.envoyer(200, {"en_cours": MUR["cote"] if m and m.poll() is None else None, "fait": MUR["fait"], "erreur": MUR["erreur"], "signal": MUR["signal"] and {"v": MUR["signal"]["v"], "age": round(time.time() - MUR["signal"]["t"])},
+                                      "eveille": bool(MUR["eveil"] and MUR["eveil"].poll() is None),
                                       "total": MUR["total"], "portee": mesure_radio.portee(), **mesure_radio.mur(q.get("lieu", ""), q.get("distance", ""))})
         if self.path == "/etat":
             return self.envoyer(200, etat_serveur())
@@ -158,13 +165,27 @@ class Gestion(BaseHTTPRequestHandler):
                 return self.envoyer(200, lancer_action(nom, p))
             if self.path == "/mur/lancer":
                 if MUR["proc"] and MUR["proc"].poll() is None:
-                    return self.envoyer(409, {"erreur": "une mesure est déjà en cours"})
+                    if MUR["cote"] != "marche":
+                        return self.envoyer(409, {"erreur": "une mesure est déjà en cours"})
+                    MUR["proc"].terminate(); MUR["proc"].wait(timeout=10)
+                if not (MUR["eveil"] and MUR["eveil"].poll() is None):      # écran fermé, l'ordinateur reste allumé : sinon la clé oublie son inscription
+                    MUR["eveil"] = subprocess.Popen(["systemd-inhibit", "--what=handle-lid-switch:sleep:idle", "--who=STOP-MNT", "--why=Mesures radio", "sleep", "10800"])
+                if p.get("cote") == "marche":
+                    MUR.update(cote="marche", fait=0, total=0, erreur=None, signal=None, proc=subprocess.Popen([PY, "-u", str(ICI / "mesure_radio.py"), "marche"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+                    threading.Thread(target=lire_mur, args=(MUR["proc"],), daemon=True).start()
+                    return self.envoyer(200, {"ok": True})
                 lieu, d = str(p.get("lieu", "")).strip()[:40], int(p["distance"])
                 if not lieu or p.get("cote") not in ("dehors", "dedans") or not 1 <= d <= 20000:
                     raise ValueError("lieu, côté ou distance manquants")
                 loin = bool(p.get("loin")); MUR.update(cote=p["cote"], fait=0, total=10 if loin else 30, erreur=None, proc=subprocess.Popen([PY, "-u", str(ICI / "mesure_radio.py"), "serie", lieu, p["cote"], str(d), "30", *(["loin"] if loin else [])],
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
                 threading.Thread(target=lire_mur, args=(MUR["proc"],), daemon=True).start()
+                return self.envoyer(200, {"ok": True})
+            if self.path == "/mur/arreter":
+                if MUR["proc"] and MUR["proc"].poll() is None:
+                    MUR["proc"].terminate()
+                if p.get("tout") and MUR["eveil"]:
+                    MUR["eveil"].terminate()
                 return self.envoyer(200, {"ok": True})
             if self.path == "/flotte/demarrer":
                 if FLOTTE["proc"] and FLOTTE["proc"].poll() is None:

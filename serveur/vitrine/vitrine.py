@@ -13,7 +13,7 @@ tensions, glycémies et oxymétries sont montrées ; les autres données que le
 téléphone envoie (activité, poids...) sont signalées sans leur valeur.
 Rien de ce que le public envoie n'atteint l'API de santé.
 
-  python3 vitrine.py [--hote 172.30.0.1] [--port 8097]
+  python3 vitrine.py [--hote 127.0.0.1] [--port 8097]
 """
 import os, argparse, hashlib, json, queue, secrets, threading, time, urllib.request, urllib.error
 from datetime import datetime, timedelta
@@ -255,8 +255,8 @@ class Gestion(BaseHTTPRequestHandler):
             f = (ICI / "polices" / u.rsplit("/", 1)[1])
             if f.is_file():
                 return self.envoyer(200, f.read_bytes(), "font/woff2", {"Cache-Control": "public, max-age=604800"})
-        if u == "/carte_reseau.json":
-            return self.envoyer(200, (RACINE / "web" / "carte_reseau.json").read_bytes(), "application/json",
+        if u in ("/carte_reseau.json", "/localisation.json"):
+            return self.envoyer(200, (RACINE / "web" / u[1:]).read_bytes(), "application/json",
                                 {"Cache-Control": "public, max-age=3600"})
         if u == "/api/flux":
             return self.flux()

@@ -14,6 +14,7 @@ class SourceDonneesSanteProvider extends ChangeNotifier {
   final HealthConnectProvider _hc;
 
   SourceDonneesSanteProvider(this._ble, this._hc) {
+    _hc.montreBleConnectee = () => _ble.connecte && !_ble.simulation;
     _ble.addListener(_maj);
     _hc.addListener(_maj);
   }

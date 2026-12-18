@@ -9,11 +9,11 @@ Tout est-il prêt pour la démonstration ?
 « reparer » ne supprime rien : il démarre des services, rattrape l'historique et remet les seuils par défaut de Bernadette.
 """
 import json, os, re, shutil, ssl, subprocess, sys, time, urllib.error, urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent; RACINE = ICI.parent; sys.path.insert(0, str(ICI)); os.chdir(RACINE)
-PUBLIC, PLATEFORME = "vitrine.example.org", "https://127.0.0.1"
+PUBLIC, PLATEFORME = "votre-machine.ts.net", "https://127.0.0.1"
 SERVICES = ["postgres", "redis", "influxdb", "mosquitto", "fastapi", "worker", "nginx", "grafana", "backup"]
 UNITES = {"stopmnt-vitrine": "vue en direct", "stopmnt-console": "console", "stopmnt-panneau": "télécommande", "stopmnt-lorawan": "connecteur LoRaWAN", "stopmnt-publication": "publication"}
 V, R, J, G, N = "\033[32m", "\033[31m", "\033[33m", "\033[1m", "\033[0m"
@@ -91,12 +91,12 @@ def controler():
         a = sh(f"systemctl --user is-active {u}")[0] == 0; dire("ok" if a else "panne", n[0].upper() + n[1:], "", "python3 demo/verifier.py reparer")
     dire("ok" if page(PLATEFORME + "/") == 200 else "panne", "Plateforme du médecin", PLATEFORME, "python3 demo/verifier.py reparer")
     dire("ok" if page("http://127.0.0.1:8096/") == 200 else "panne", "Télécommande", "http://127.0.0.1:8096")
-    dire("ok" if page(f"https://{PUBLIC}/", verifier=True) == 200 else "attention", "Vue en direct, adresse publique", f"https://{PUBLIC}", "secours sur l'ordinateur : http://172.30.0.1:8097")
+    dire("ok" if page(f"https://{PUBLIC}/", verifier=True) == 200 else "attention", "Vue en direct, adresse publique", f"https://{PUBLIC}", "secours sur l'ordinateur : http://127.0.0.1:8097")
     dire("ok" if page(f"https://{PUBLIC}/console/", verifier=True) == 200 else "attention", "Console, adresse publique")
     s = page(f"https://{PUBLIC}/api/v1/auth/me", {"Host": "127.0.0.1"}); dire("ok" if s in (421, 404, 0) else "panne", "Plateforme fermée au public", "" if s in (421, 404, 0) else f"réponse {s}", "prévenir avant de publier l'adresse")
     b = sorted((RACINE / "data" / "backups").glob("postgres_*.dump")); h = (time.time() - b[-1].stat().st_mtime) / 3600 if b else 99; dire("ok" if h < 3 else "attention", "Sauvegarde", f"il y a {h * 60:.0f} min" if h < 3 else f"il y a {h:.0f} h")
     for nom, f in (("plateforme", "nginx/certs/nginx.crt"), ("adresse publique", "nginx/certs_publics/stopmnt-demo.crt")):
-        c, fin = sh(f"openssl x509 -enddate -noout -in {f}"); jours = (datetime.strptime(fin.split("=")[1].replace(" GMT", ""), "%b %d %H:%M:%S %Y") - datetime.utcnow()).days if c == 0 else 0
+        c, fin = sh(f"openssl x509 -enddate -noout -in {f}"); jours = (datetime.strptime(fin.split("=")[1].replace(" GMT", ""), "%b %d %H:%M:%S %Y") - datetime.now(timezone.utc).replace(tzinfo=None)).days if c == 0 else 0
         dire("ok" if jours > 7 else "panne", f"Certificat, {nom}", f"encore {jours} jours")
 
     print(f"\n{G}Comptes et données{N}")

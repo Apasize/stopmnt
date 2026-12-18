@@ -144,7 +144,7 @@ def activites():
 
 
 def logique():
-    C = [("Acquisition", ["Capteurs BLE", "Health Connect"], BLEU), ("Intermédiaire", ["Smartphone (application)", "Pont LoRaWAN", "Pont cellulaire"], ENCRE),
+    C = [("Acquisition", ["Capteurs BLE", "Health Connect"], BLEU), ("Intermédiaire", ["Smartphone (application)", "Pont LoRaWAN", "Pont 4G"], ENCRE),
          ("Transport", ["Cellulaire ou Wi-Fi, HTTPS", "LoRaWAN, ChirpStack", "4G/2G, MQTT sur TLS"], ORANGE), ("Ingestion", ["API FastAPI", "Courtier et worker"], ENCRE),
          ("Stockage", ["PostgreSQL : comptes, mesures, alertes", "InfluxDB : séries temporelles"], VERT), ("Restitution", ["Interface web", "Grafana", "Notifications"], VERT)]
     s = ""

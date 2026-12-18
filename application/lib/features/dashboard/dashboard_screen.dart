@@ -346,11 +346,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Alertes récentes',
+                        Flexible(child: Text('Alertes récentes',
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w500,
                               color: textColor,
-                            )),
+                            ))),
                         TextButton(
                           onPressed : () => context.go('/alertes'),
                           child     : const Text('Voir tout',
@@ -562,23 +563,28 @@ class _VitalsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Données vitales', style: TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w500, color: mutedColor)),
-              Container(
+              Flexible(child: Text('Données vitales',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w500, color: mutedColor))),
+              const SizedBox(width: 8),
+              Flexible(child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color       : badgeCouleur.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(99),
                   border      : Border.all(color: badgeCouleur.withValues(alpha: 0.4)),
                 ),
-                child: Row(children: [
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Container(width: 6, height: 6,
                     decoration: BoxDecoration(color: badgeCouleur, shape: BoxShape.circle)),
                   const SizedBox(width: 5),
-                  Text(badgeLabel, style: TextStyle(
-                    fontSize: 10, color: badgeCouleur, fontWeight: FontWeight.w500)),
+                  Flexible(child: Text(badgeLabel,
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                    fontSize: 10, color: badgeCouleur, fontWeight: FontWeight.w500))),
                 ]),
-              ),
+              )),
             ],
           ),
 

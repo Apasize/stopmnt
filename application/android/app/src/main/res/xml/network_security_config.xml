@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <domain-config cleartextTrafficPermitted="false">
-        <!-- Remplacer par l'adresse du serveur déployé -->
-        <domain includeSubdomains="true">localhost</domain>
         <trust-anchors>
             <!-- CA système -->
             <certificates src="system" />

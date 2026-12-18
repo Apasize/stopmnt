@@ -98,7 +98,7 @@ class _MesuresScreenState extends State<MesuresScreen>
               children: [
                 Icon(Icons.add_circle_outline, size: 14),
                 SizedBox(width: 5),
-                Text('Saisie'),
+                Flexible(child: Text('Saisie', maxLines: 1, overflow: TextOverflow.fade, softWrap: false)),
               ],
             )),
             Tab(text: 'Tendances'),
@@ -649,7 +649,6 @@ class _ChampNumerique extends StatelessWidget {
             ),
           ],
           decoration: InputDecoration(
-            hintText   : hint,
             suffixText : unite,
           ),
         ),
